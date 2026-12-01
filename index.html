@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎀 夢幻吃飯小管家｜小孩吃飯計時器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-cream: #FFFDF7;
+      --bg-sakura: #FFF5F7;
+      --ink-brown: #5C4033;
+      --ink-soft: #8A6558;
+      --pink-main: #FF8FAB;
+      --pink-light: #FFE5EC;
+      --coral-bar: #FF758F;
+      --coral-light: #FFD6E0;
+      --mint-bar: #5CE1B8;
+      --mint-light: #D8FCEF;
+      --sky-bar: #6EC6FF;
+      --sky-light: #DCF2FF;
+      --butter-yellow: #FFE66D;
+      --lavender-soft: #E9D8FD;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'M PLUS Rounded 1c', 'Fredoka', 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-sakura);
+      background-image:
+        radial-gradient(#FFD6E0 1.8px, transparent 1.8px),
+        radial-gradient(#D8FCEF 1.8px, #FFF5F7 1.8px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: var(--ink-brown);
+      min-height: 100vh;
+      margin: 0;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      font-family: 'Fredoka', 'M PLUS Rounded 1c', sans-serif;
+    }
+
+    /* 三麗鷗果凍卡片 */
+    .sanrio-card {
+      background: rgba(255, 253, 249, 0.96);
+      border: 3.5px solid var(--ink-brown);
+      border-radius: 30px;
+      box-shadow:
+        0 8px 0 #F2C6D4,
+        0 14px 24px rgba(92, 64, 51, 0.08);
+    }
+
+    .sanrio-subcard {
+      background: #FFF9FB;
+      border: 3px dashed #E8A5B8;
+      border-radius: 26px;
+      box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    /* 能量條外框 */
+    .bar-track {
+      position: relative;
+      height: 36px;
+      border-radius: 9999px;
+      border: 3px solid var(--ink-brown);
+      background: #FFF;
+      overflow: hidden;
+      box-shadow:
+        inset 0 4px 6px rgba(92, 64, 51, 0.1),
+        0 3px 0 rgba(92, 64, 51, 0.12);
+    }
+
+    @media (min-width: 640px) {
+      .bar-track {
+        height: 42px;
+      }
+    }
+
+    /* 能量條填充 + 果凍高光 */
+    .bar-fill {
+      height: 100%;
+      border-radius: 9999px;
+      position: relative;
+      transition: width 0.25s linear;
+    }
+
+    .bar-fill::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 8px;
+      right: 8px;
+      height: 35%;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+    }
+
+    .bar-coral {
+      background: linear-gradient(90deg, #FF9EBB 0%, #FF6B8B 100%);
+    }
+
+    .bar-mint {
+      background: linear-gradient(90deg, #8CF0D1 0%, #3ED6A7 100%);
+    }
+
+    .bar-sky {
+      background: linear-gradient(90deg, #A3DBFF 0%, #56B8FF 100%);
+    }
+
+    /* 可愛果凍按鈕 */
+    .jelly-btn {
+      border: 3px solid var(--ink-brown);
+      border-radius: 22px;
+      font-weight: 800;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .jelly-btn::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 10%;
+      width: 80%;
+      height: 28%;
+      background: rgba(255, 255, 255, 0.42);
+      border-radius: 9999px;
+      pointer-events: none;
+    }
+
+    .jelly-btn:active:not(:disabled) {
+      transform: translateY(4px);
+    }
+
+    .jelly-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary-pink {
+      background: linear-gradient(180deg, #FF9EBB 0%, #FF7597 100%);
+      color: #FFF;
+      text-shadow: 0 1.5px 0 rgba(92, 64, 51, 0.35);
+      box-shadow: 0 6px 0 var(--ink-brown);
+    }
+    .btn-primary-pink:active:not(:disabled) {
+      box-shadow: 0 2px 0 var(--ink-brown);
+    }
+
+    .btn-primary-mint {
+      background: linear-gradient(180deg, #7BE8C4 0%, #3CCF9E 100%);
+      color: #FFF;
+      text-shadow: 0 1.5px 0 rgba(92, 64, 51, 0.35);
+      box-shadow: 0 6px 0 var(--ink-brown);
+    }
+    .btn-primary-mint:active:not(:disabled) {
+      box-shadow: 0 2px 0 var(--ink-brown);
+    }
+
+    .btn-butter {
+      background: linear-gradient(180deg, #FFF099 0%, #FFD94A 100%);
+      color: var(--ink-brown);
+      box-shadow: 0 5px 0 var(--ink-brown);
+    }
+    .btn-butter:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--ink-brown);
+    }
+
+    .btn-lavender {
+      background: linear-gradient(180deg, #F3E8FF 0%, #DFC5FE 100%);
+      color: var(--ink-brown);
+      box-shadow: 0 5px 0 var(--ink-brown);
+    }
+    .btn-lavender:active:not(:disabled) {
+      box-shadow: 0 1px 0 var(--ink-brown);
+    }
+
+    /* 快速選擇膠囊 */
+    .chip-btn {
+      border: 2.5px solid var(--ink-brown);
+      border-radius: 9999px;
+      background: #FFF;
+      color: var(--ink-brown);
+      font-weight: 700;
+      padding: 6px 14px;
+      font-size: 0.98rem;
+      box-shadow: 0 3px 0 #E5C1CD;
+      transition: all 0.12s ease;
+      cursor: pointer;
+    }
+    .chip-btn:hover {
+      background: #FFF0F4;
+    }
+    .chip-btn.active {
+      background: #FF8FAB;
+      color: #FFF;
+      box-shadow: 0 2px 0 var(--ink-brown);
+      transform: translateY(1px);
+    }
+    .chip-btn.active-mint {
+      background: #5CE1B8;
+      color: var(--ink-brown);
+      box-shadow: 0 2px 0 var(--ink-brown);
+      transform: translateY(1px);
+    }
+
+    /* 可愛捲軸 */
+    .cute-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .cute-scroll::-webkit-scrollbar-track {
+      background: #FFEFF4;
+      border-radius: 9999px;
+    }
+    .cute-scroll::-webkit-scrollbar-thumb {
+      background: #F4A8BD;
+      border-radius: 9999px;
+      border: 2px solid #FFEFF4;
+    }
+
+    /* 浮動與彈跳動畫 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(3deg); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.88) translateY(8px); }
+      70% { transform: scale(1.03) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .animate-pulse-soft {
+      animation: pulseSoft 1.2s ease-in-out infinite;
+    }
+
+    @keyframes rewardBounce {
+      0% { opacity: 0; transform: scale(0.4) translateY(30px) rotate(-6deg); }
+      55% { opacity: 1; transform: scale(1.1) translateY(-8px) rotate(3deg); }
+      78% { transform: scale(0.96) translateY(2px) rotate(-1deg); }
+      100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
+    }
+    .animate-reward {
+      animation: rewardBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 能量條移動小精靈 */
+    .bar-mascot {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      transition: left 0.25s linear;
+      pointer-events: none;
+      z-index: 10;
+      filter: drop-shadow(0 2px 2px rgba(92, 64, 51, 0.18));
+    }
+
+    /* 三麗鷗主題色切換 */
+    body.theme-kitty {
+      background-color: #FFF5F7;
+      background-image: radial-gradient(#FFD6E0 1.8px, transparent 1.8px), radial-gradient(#FFE66D 1.8px, #FFF5F7 1.8px);
+    }
+    body.theme-cinnamoroll {
+      background-color: #EFF9FF;
+      background-image: radial-gradient(#BCE6FF 1.8px, transparent 1.8px), radial-gradient(#FFFFFF 2px, #EFF9FF 2px);
+    }
+    body.theme-cinnamoroll .sanrio-card {
+      box-shadow: 0 8px 0 #BAE6FD, 0 14px 24px rgba(92, 64, 51, 0.08);
+    }
+    body.theme-melody {
+      background-color: #FFF0F5;
+      background-image: radial-gradient(#FFB6C1 1.8px, transparent 1.8px), radial-gradient(#D8FCEF 1.8px, #FFF0F5 1.8px);
+    }
+    body.theme-melody .sanrio-card {
+      box-shadow: 0 8px 0 #F9A8D4, 0 14px 24px rgba(92, 64, 51, 0.08);
+    }
+    body.theme-purin {
+      background-color: #FFFBEB;
+      background-image: radial-gradient(#FDE68A 2px, transparent 2px), radial-gradient(#F3D5B5 1.8px, #FFFBEB 1.8px);
+    }
+    body.theme-purin .sanrio-card {
+      box-shadow: 0 8px 0 #FCD34D, 0 14px 24px rgba(92, 64, 51, 0.08);
+    }
+
+    .theme-pill {
+      border: 2px solid var(--ink-brown);
+      border-radius: 9999px;
+      padding: 4px 12px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      background: #FFF;
+      color: var(--ink-brown);
+      cursor: pointer;
+      transition: all 0.12s ease;
+      box-shadow: 0 2px 0 #E5C1CD;
+    }
+    .theme-pill.active-theme {
+      background: #FFE66D;
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--ink-brown);
+    }
+  </style>
+</head>
+<body class="theme-kitty">
+  <main class="w-full max-w-2xl mx-auto my-1 sm:my-4">
+    <div class="sanrio-card p-4 sm:p-6 md:p-7 relative">
+
+      <!-- 左上角：大耳狗雲朵裝飾 -->
+      <div class="absolute -top-5 -left-3 sm:-top-6 sm:-left-5 pointer-events-none animate-float">
+        <svg width="68" height="48" viewBox="0 0 80 56" fill="none">
+          <!-- 雲朵與垂耳 -->
+          <path d="M18 32C9 33 4 39 7 43C10 47 18 43 22 38" fill="#FFFFFF" stroke="#5C4033" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M62 32C71 33 76 39 73 43C70 47 62 43 58 38" fill="#FFFFFF" stroke="#5C4033" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="40" cy="31" rx="20" ry="15" fill="#FFFFFF" stroke="#5C4033" stroke-width="3"/>
+          <!-- 藍眼睛與腮紅 -->
+          <circle cx="32" cy="30" r="2.3" fill="#4A90E2"/>
+          <circle cx="48" cy="30" r="2.3" fill="#4A90E2"/>
+          <ellipse cx="27" cy="34" rx="3.2" ry="1.8" fill="#FF9EBB"/>
+          <ellipse cx="53" cy="34" rx="3.2" ry="1.8" fill="#FF9EBB"/>
+          <path d="M37 33C38.5 35 41.5 35 43 33" stroke="#5C4033" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- 右上角：布丁狗探頭裝飾 -->
+      <div class="hidden sm:block absolute -top-5 -right-4 pointer-events-none animate-float" style="animation-delay: 0.8s;">
+        <svg width="58" height="48" viewBox="0 0 64 54" fill="none">
+          <!-- 垂耳 -->
+          <path d="M16 25C10 27 8 36 12 39C15 41 19 36 20 31" fill="#FFE66D" stroke="#5C4033" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M48 25C54 27 56 36 52 39C49 41 45 36 44 31" fill="#FFE66D" stroke="#5C4033" stroke-width="2.8" stroke-linejoin="round"/>
+          <!-- 圓臉 -->
+          <ellipse cx="32" cy="32" rx="17" ry="14" fill="#FFE66D" stroke="#5C4033" stroke-width="2.8"/>
+          <!-- 焦糖貝雷帽 -->
+          <ellipse cx="32" cy="18" rx="13" ry="6" fill="#8B5E3C" stroke="#5C4033" stroke-width="2.5"/>
+          <rect x="30.5" y="10" width="3" height="4" rx="1.5" fill="#8B5E3C" stroke="#5C4033" stroke-width="2"/>
+          <!-- 表情 -->
+          <circle cx="25.5" cy="31" r="2" fill="#5C4033"/>
+          <circle cx="38.5" cy="31" r="2" fill="#5C4033"/>
+          <path d="M29 34.5C30.5 36 33.5 36 35 34.5" stroke="#5C4033" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="22" cy="34.5" rx="2.5" ry="1.4" fill="#FF9EBB"/>
+          <ellipse cx="42" cy="34.5" rx="2.5" ry="1.4" fill="#FF9EBB"/>
+        </svg>
+      </div>
+
+      <!-- 頂部標題列 + 音效開關 -->
+      <header class="flex items-center justify-between gap-2 mb-3 pl-8 sm:pl-10 pr-1 sm:pr-8">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- 可愛凱蒂蝴蝶結 SVG -->
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 shrink-0" viewBox="0 0 48 48" fill="none">
+            <path d="M24 23C19 16 8 12 6 20C4 28 14 31 24 25C34 31 44 28 42 20C40 12 29 16 24 23Z" fill="#FF8FAB" stroke="#5C4033" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="24" cy="24" r="5" fill="#FFE66D" stroke="#5C4033" stroke-width="3"/>
+          </svg>
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-wide text-[#5C4033] leading-tight">
+              夢幻吃飯小管家
+            </h1>
+            <div class="flex items-center gap-2 mt-1">
+              <span id="statusBadge" class="inline-flex items-center gap-1 text-sm font-bold px-3 py-0.5 rounded-full bg-[#FFE5EC] border-2 border-[#5C4033] text-[#5C4033]">
+                ✨ 準備開動囉
+              </span>
+              <span id="biteCounterBadge" class="text-sm font-extrabold text-[#8A6558]">
+                第 0 口
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 可愛音效開關 -->
+        <button id="soundToggleBtn" type="button" aria-label="切換音效"
+          class="jelly-btn bg-[#FFF0F4] px-3.5 py-2 text-sm sm:text-base font-bold flex items-center gap-1.5 shadow-[0_4px_0_#5C4033] active:shadow-[0_1px_0_#5C4033]">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline" id="soundLabel">音效開</span>
+        </button>
+      </header>
+
+      <!-- 三麗鷗角色主題切換列 -->
+      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-4 px-1">
+        <span class="text-sm font-extrabold text-[#8A6558] mr-1">✨ 換裝主題：</span>
+        <button type="button" class="theme-pill active-theme" data-theme="theme-kitty">🎀 凱蒂粉</button>
+        <button type="button" class="theme-pill" data-theme="theme-cinnamoroll">☁️ 大耳狗</button>
+        <button type="button" class="theme-pill" data-theme="theme-melody">🌸 美樂蒂</button>
+        <button type="button" class="theme-pill" data-theme="theme-purin">🍮 布丁狗</button>
+      </div>
+
+      <!-- ================= 區塊一：三條視覺化能量條 ================= -->
+      <section aria-label="吃飯計時能量條" class="space-y-4 mb-6">
+
+        <!-- 1. 總計時間（紅色/珊瑚粉能量條 + 凱蒂貓小精靈） -->
+        <div class="bg-[#FFF4F6] border-[3px] border-[#5C4033] rounded-3xl p-3 sm:p-4 shadow-[0_4px_0_#F7C5D3]">
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <div class="flex items-center gap-1.5">
+              <!-- 小愛心 SVG -->
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#FF758F" stroke="#5C4033" stroke-width="2.2">
+                <path d="M12 21s-7-4.5-9.3-9C1.1 8.8 3.2 5 6.8 5c2 0 3.7 1.1 5.2 2.8C13.5 6.1 15.2 5 17.2 5 20.8 5 22.9 8.8 21.3 12 19 16.5 12 21 12 21z"/>
+              </svg>
+              <span class="font-extrabold text-base sm:text-lg text-[#5C4033]">總計時間</span>
+              <span class="text-xs sm:text-sm font-bold text-[#B86B7D] hidden sm:inline">（整頓飯剩餘）</span>
+            </div>
+            <span id="totalGoalHint" class="text-xs sm:text-sm font-bold text-[#B86B7D]">目標 30 分</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="relative flex-1">
+              <div class="bar-track w-full">
+                <div id="totalBarFill" class="bar-fill bar-coral" style="width: 100%;"></div>
+              </div>
+              <!-- 凱蒂貓進度小精靈 -->
+              <div id="totalMascot" class="bar-mascot" style="left: calc(100% - 34px);">
+                <svg width="36" height="36" viewBox="0 0 44 44" fill="none">
+                  <path d="M10 18L12 8L19 14H25L32 8L34 18C37 21 38 25 36 29C34 34 28 36 22 36C16 36 10 34 8 29C6 25 7 21 10 18Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.5" stroke-linejoin="round"/>
+                  <!-- 粉紅蝴蝶結 -->
+                  <path d="M29 12C27 9 23 9 23 12C23 15 27 15 29 13C31 15 35 15 35 12C35 9 31 9 29 12Z" fill="#FF6B8B" stroke="#5C4033" stroke-width="1.8"/>
+                  <circle cx="29" cy="12.5" r="2" fill="#FFE66D" stroke="#5C4033" stroke-width="1.5"/>
+                  <!-- 五官與鬍鬚 -->
+                  <circle cx="16.5" cy="24.5" r="1.8" fill="#5C4033"/>
+                  <circle cx="27.5" cy="24.5" r="1.8" fill="#5C4033"/>
+                  <ellipse cx="22" cy="26.5" rx="2.2" ry="1.5" fill="#FFE66D" stroke="#5C4033" stroke-width="1.4"/>
+                  <path d="M6 23H11M6 26.5H11M33 23H38M33 26.5H38" stroke="#5C4033" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+            <div id="totalTimeDisplay" class="tabular-nums text-3xl sm:text-4xl font-extrabold text-[#E04F6D] w-24 sm:w-28 text-right shrink-0">
+              30:00
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 每口限時（綠色/薄荷綠能量條 + 美樂蒂小精靈） -->
+        <div class="bg-[#F2FCF8] border-[3px] border-[#5C4033] rounded-3xl p-3 sm:p-4 shadow-[0_4px_0_#BFEFD9]">
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <div class="flex items-center gap-1.5">
+              <!-- 小星星 SVG -->
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#5CE1B8" stroke="#5C4033" stroke-width="2.2" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+              <span class="font-extrabold text-base sm:text-lg text-[#5C4033]">每口限時</span>
+              <span class="text-xs sm:text-sm font-bold text-[#3D997B] hidden sm:inline">（這一口倒數）</span>
+            </div>
+            <span id="biteGoalHint" class="text-xs sm:text-sm font-bold text-[#3D997B]">目標 60 秒</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="relative flex-1">
+              <div class="bar-track w-full">
+                <div id="biteBarFill" class="bar-fill bar-mint" style="width: 100%;"></div>
+              </div>
+              <!-- 美樂蒂進度小精靈 -->
+              <div id="biteMascot" class="bar-mascot" style="left: calc(100% - 34px);">
+                <svg width="36" height="36" viewBox="0 0 44 44" fill="none">
+                  <!-- 粉紅兔耳頭巾 -->
+                  <path d="M14 17C11 9 14 5 17 7C19 8 19 13 19 16" fill="#FF8FAB" stroke="#5C4033" stroke-width="2.3" stroke-linejoin="round"/>
+                  <path d="M30 17C33 9 30 5 27 7C25 8 25 13 25 16" fill="#FF8FAB" stroke="#5C4033" stroke-width="2.3" stroke-linejoin="round"/>
+                  <ellipse cx="22" cy="26" rx="14" ry="12" fill="#FF8FAB" stroke="#5C4033" stroke-width="2.4"/>
+                  <!-- 臉部 -->
+                  <ellipse cx="22" cy="27.5" rx="9.5" ry="7.8" fill="#FFFFFF" stroke="#5C4033" stroke-width="1.8"/>
+                  <circle cx="18" cy="26.5" r="1.6" fill="#5C4033"/>
+                  <circle cx="26" cy="26.5" r="1.6" fill="#5C4033"/>
+                  <ellipse cx="22" cy="28.5" rx="1.6" ry="1.1" fill="#FFE66D" stroke="#5C4033" stroke-width="1.2"/>
+                  <!-- 小花朵 -->
+                  <circle cx="29" cy="18" r="3.2" fill="#FFFFFF" stroke="#5C4033" stroke-width="1.5"/>
+                  <circle cx="29" cy="18" r="1.2" fill="#FFE66D"/>
+                </svg>
+              </div>
+            </div>
+            <div id="biteTimeDisplay" class="tabular-nums text-3xl sm:text-4xl font-extrabold text-[#1E9E75] w-24 sm:w-28 text-right shrink-0">
+              01:00
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 實際每口時間（藍色/天空藍能量條 + 大耳狗小精靈） -->
+        <div class="bg-[#F0F9FF] border-[3px] border-[#5C4033] rounded-3xl p-3 sm:p-4 shadow-[0_4px_0_#C2E4FB]">
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <div class="flex items-center gap-1.5">
+              <!-- 小水滴/雲朵計時 SVG -->
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#6EC6FF" stroke="#5C4033" stroke-width="2.2">
+                <circle cx="12" cy="13" r="8"/>
+                <path d="M12 9v4l2.5 1.5" stroke-linecap="round"/>
+                <path d="M9.5 3h5" stroke-linecap="round"/>
+              </svg>
+              <span class="font-extrabold text-base sm:text-lg text-[#5C4033]">實際每口時間</span>
+              <span class="text-xs sm:text-sm font-bold text-[#4A8BB8] hidden sm:inline">（超時累計 / 60秒循環）</span>
+            </div>
+            <span id="overtimeCycleBadge" class="text-xs sm:text-sm font-bold text-[#4A8BB8]">準時進行中</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="relative flex-1">
+              <div class="bar-track w-full">
+                <div id="overtimeBarFill" class="bar-fill bar-sky" style="width: 0%;"></div>
+              </div>
+              <!-- 大耳狗進度小精靈 -->
+              <div id="overtimeMascot" class="bar-mascot" style="left: 0px;">
+                <svg width="36" height="36" viewBox="0 0 48 44" fill="none">
+                  <path d="M11 22C5 23 2 28 4 31C6 34 12 31 15 27" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.3" stroke-linejoin="round"/>
+                  <path d="M37 22C43 23 46 28 44 31C42 34 36 31 33 27" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.3" stroke-linejoin="round"/>
+                  <ellipse cx="24" cy="23" rx="13" ry="10.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.4"/>
+                  <circle cx="18.5" cy="22" r="1.8" fill="#4A90E2"/>
+                  <circle cx="29.5" cy="22" r="1.8" fill="#4A90E2"/>
+                  <ellipse cx="15" cy="25.5" rx="2.3" ry="1.3" fill="#FF9EBB"/>
+                  <ellipse cx="33" cy="25.5" rx="2.3" ry="1.3" fill="#FF9EBB"/>
+                  <path d="M22 25C23 26.5 25 26.5 26 25" stroke="#5C4033" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+            <div id="overtimeTimeDisplay" class="tabular-nums text-3xl sm:text-4xl font-extrabold text-[#2B82C9] w-24 sm:w-28 text-right shrink-0">
+              00:00
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= 區塊二：操作控制按鈕 ================= -->
+      <section aria-label="操作控制按鈕" class="mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <!-- 主按鈕：開始 / 這口吃完了 -->
+          <button id="mainActionBtn" type="button"
+            class="sm:col-span-6 jelly-btn btn-primary-pink py-3.5 sm:py-4 px-5 text-xl sm:text-2xl flex items-center justify-center gap-2">
+            <span id="mainBtnIcon">🍽️</span>
+            <span id="mainBtnText">開始吃第一口</span>
+          </button>
+
+          <!-- 暫停 / 繼續 -->
+          <button id="pauseBtn" type="button" disabled
+            class="sm:col-span-3 jelly-btn btn-butter py-3 sm:py-4 px-4 text-lg sm:text-xl flex items-center justify-center gap-1.5">
+            <span id="pauseBtnIcon">⏸️</span>
+            <span id="pauseBtnText">暫停</span>
+          </button>
+
+          <!-- 結束用餐 / 重置 -->
+          <button id="resetBtn" type="button"
+            class="sm:col-span-3 jelly-btn btn-lavender py-3 sm:py-4 px-4 text-lg sm:text-xl flex items-center justify-center gap-1.5">
+            <span>🎀</span>
+            <span id="resetBtnText">結束/重置</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 可愛獎勵提示 Toast (結算一口時顯示) -->
+      <div id="toastBanner" class="hidden mb-4 px-4 py-2.5 rounded-2xl border-[3px] border-[#5C4033] bg-[#FFF8CC] text-center font-extrabold text-base sm:text-lg text-[#5C4033] shadow-[0_3px_0_#5C4033] animate-pop">
+      </div>
+
+      <!-- ================= 區塊三：底部設定與歷史紀錄區 ================= -->
+      <section aria-label="時間設定與吃飯紀錄" class="sanrio-subcard p-4 sm:p-5 space-y-5">
+
+        <!-- 1 & 2 時間設定區 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 總計時間設定 -->
+          <div class="bg-white/90 border-2 border-[#E8A5B8] rounded-2xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <label for="totalMinutesInput" class="text-base sm:text-lg font-extrabold text-[#5C4033] flex items-center gap-1">
+                🍓 總計時間設定
+              </label>
+              <span class="text-xs sm:text-sm font-bold text-[#8A6558]">可自訂分鐘</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+              <button type="button" class="chip-btn total-chip" data-min="20">20分</button>
+              <button type="button" class="chip-btn total-chip active" data-min="30">30分</button>
+              <button type="button" class="chip-btn total-chip" data-min="40">40分</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-[#FFF5F7] border-2 border-[#F2C6D4] rounded-xl px-3 py-2">
+              <span class="text-sm font-extrabold text-[#8A6558]">自訂時間</span>
+              <div class="flex items-center gap-1.5">
+                <button id="totalMinusBtn" type="button" aria-label="減少1分鐘"
+                  class="w-8 h-8 rounded-full border-2 border-[#5C4033] bg-white font-extrabold text-base leading-none hover:bg-[#FFE5EC] active:translate-y-0.5">-</button>
+                <input id="totalMinutesInput" type="number" inputmode="numeric" min="1" max="180" value="30"
+                  class="w-16 text-center font-extrabold text-base sm:text-lg border-2 border-[#5C4033] rounded-xl py-1 bg-white focus:outline-none focus:ring-2 focus:ring-[#FF8FAB]" />
+                <button id="totalPlusBtn" type="button" aria-label="增加1分鐘"
+                  class="w-8 h-8 rounded-full border-2 border-[#5C4033] bg-white font-extrabold text-base leading-none hover:bg-[#FFE5EC] active:translate-y-0.5">+</button>
+                <span class="text-sm font-extrabold text-[#5C4033]">分</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 每口限時設定 -->
+          <div class="bg-white/90 border-2 border-[#98DEC4] rounded-2xl p-3">
+            <div class="flex items-center justify-between mb-2">
+              <label for="biteSecondsInput" class="text-base sm:text-lg font-extrabold text-[#5C4033] flex items-center gap-1">
+                🍈 每口限時設定
+              </label>
+              <span class="text-xs sm:text-sm font-bold text-[#8A6558]">可自訂秒數</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+              <button type="button" class="chip-btn bite-chip" data-sec="30">30秒</button>
+              <button type="button" class="chip-btn bite-chip" data-sec="45">45秒</button>
+              <button type="button" class="chip-btn bite-chip active-mint" data-sec="60">60秒</button>
+              <button type="button" class="chip-btn bite-chip" data-sec="90">90秒</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-[#F2FCF8] border-2 border-[#BFEFD9] rounded-xl px-3 py-2">
+              <span class="text-sm font-extrabold text-[#3D997B]">自訂秒數</span>
+              <div class="flex items-center gap-1.5">
+                <button id="biteMinusBtn" type="button" aria-label="減少5秒"
+                  class="w-8 h-8 rounded-full border-2 border-[#5C4033] bg-white font-extrabold text-base leading-none hover:bg-[#D8FCEF] active:translate-y-0.5">-</button>
+                <input id="biteSecondsInput" type="number" inputmode="numeric" min="5" max="600" value="60"
+                  class="w-16 text-center font-extrabold text-base sm:text-lg border-2 border-[#5C4033] rounded-xl py-1 bg-white focus:outline-none focus:ring-2 focus:ring-[#5CE1B8]" />
+                <button id="bitePlusBtn" type="button" aria-label="增加5秒"
+                  class="w-8 h-8 rounded-full border-2 border-[#5C4033] bg-white font-extrabold text-base leading-none hover:bg-[#D8FCEF] active:translate-y-0.5">+</button>
+                <span class="text-sm font-extrabold text-[#5C4033]">秒</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 每口計算時間（歷史紀錄列表） -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+            <h2 class="text-base sm:text-lg font-extrabold text-[#5C4033] flex items-center gap-1.5">
+              📝 每口計算時間紀錄
+            </h2>
+            <div class="flex items-center gap-2 ml-auto">
+              <div id="summaryStats" class="text-sm font-bold text-[#8A6558] bg-white px-3 py-1 rounded-full border-2 border-[#E8A5B8]">
+                共 0 口 · ⭐ 0 顆星
+              </div>
+              <button id="exportExcelBtn" type="button"
+                class="jelly-btn bg-[#D8FCEF] hover:bg-[#BDF7E2] text-[#1E7E5C] px-3.5 py-1.5 text-sm font-extrabold flex items-center gap-1 shadow-[0_3px_0_#5C4033] active:shadow-[0_1px_0_#5C4033]">
+                <span>📊</span>
+                <span>匯出 Excel</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="historyList" class="cute-scroll bg-white/90 border-[2.5px] border-[#5C4033] rounded-2xl p-3 h-52 sm:h-56 overflow-y-auto space-y-2">
+            <div id="emptyHistoryState" class="h-full flex flex-col items-center justify-center text-center text-[#A18176] py-6">
+              <svg class="w-11 h-11 mb-1.5 opacity-80" viewBox="0 0 48 48" fill="none">
+                <circle cx="24" cy="24" r="18" fill="#FFE5EC" stroke="#5C4033" stroke-width="2.5"/>
+                <path d="M17 22C17 20.5 18.5 20.5 18.5 22M29.5 22C29.5 20.5 31 20.5 31 22" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M20 28C22 30.5 26 30.5 28 28" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+              <p class="text-base font-bold">還沒有吃飯紀錄喔～</p>
+              <p class="text-sm mt-0.5">按下「開始吃第一口」就可以開始計時了！</p>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- 結束用餐總結彈窗 -->
+  <div id="summaryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 backdrop-blur-sm p-4">
+    <div class="sanrio-card max-w-sm w-full p-6 text-center animate-pop bg-[#FFFDF9]">
+      <div class="text-4xl mb-2">🎀🌟🍽️</div>
+      <h3 class="text-xl font-extrabold text-[#5C4033] mb-2">用餐時間到囉！</h3>
+      <p id="modalSummaryText" class="text-sm font-bold text-[#7A594D] leading-relaxed mb-4 bg-[#FFF5F7] p-3 rounded-2xl border-2 border-[#E8A5B8]">
+      </p>
+      <button id="modalExportExcelBtn" type="button" class="w-full jelly-btn btn-primary-mint py-2.5 text-sm mb-3 flex items-center justify-center gap-1.5">
+        <span>📊</span>
+        <span>先匯出 Excel 紀錄檔</span>
+      </button>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="modalCancelBtn" type="button" class="jelly-btn btn-lavender py-2.5 text-sm">
+          繼續用餐
+        </button>
+        <button id="modalConfirmResetBtn" type="button" class="jelly-btn btn-primary-pink py-2.5 text-sm">
+          清空重新開始
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 準時吃完獎勵：大型三麗鷗角色彈窗 + 彩砲畫布 -->
+  <canvas id="confettiCanvas" class="fixed inset-0 z-50 pointer-events-none hidden"></canvas>
+  <div id="rewardOverlay" class="fixed inset-0 z-40 hidden items-center justify-center pointer-events-none p-4">
+    <div id="rewardCard" class="sanrio-card pointer-events-auto cursor-pointer max-w-xs w-full p-6 text-center bg-[#FFFDF9] border-[4px] border-[#5C4033] shadow-[0_10px_0_#FF8FAB,0_18px_36px_rgba(92,64,51,0.22)]">
+      <div id="rewardMascotWrap" class="flex justify-center mb-2"></div>
+      <div id="rewardTitle" class="text-2xl font-extrabold text-[#E04F6D] mb-1">好棒棒！準時完成！</div>
+      <div id="rewardSubtitle" class="text-base font-bold text-[#5C4033] bg-[#FFF8CC] inline-block px-4 py-1 rounded-full border-2 border-[#5C4033]">
+        ⭐ 獲得星星一顆！
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ================== 狀態管理 ==================
+      const state = {
+        totalSettingSec: 30 * 60,
+        biteSettingSec: 60,
+
+        totalRemainingMs: 30 * 60 * 1000,
+        biteRemainingMs: 60 * 1000,
+        overtimeMs: 0,
+
+        status: 'idle', // 'idle' | 'running' | 'paused'
+        biteNumber: 0,
+        overtimeAlertPlayed: false,
+        totalZeroAlertPlayed: false,
+
+        soundEnabled: true,
+        records: [], // { bite, durationSec, overtimeSec, onTime }
+
+        lastTickTime: null,
+        rafId: null,
+        wakeLock: null
+      };
+
+      // ================== DOM 元素 ==================
+      const el = {
+        statusBadge: document.getElementById('statusBadge'),
+        biteCounterBadge: document.getElementById('biteCounterBadge'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundIcon: document.getElementById('soundIcon'),
+        soundLabel: document.getElementById('soundLabel'),
+
+        totalGoalHint: document.getElementById('totalGoalHint'),
+        totalBarFill: document.getElementById('totalBarFill'),
+        totalMascot: document.getElementById('totalMascot'),
+        totalTimeDisplay: document.getElementById('totalTimeDisplay'),
+
+        biteGoalHint: document.getElementById('biteGoalHint'),
+        biteBarFill: document.getElementById('biteBarFill'),
+        biteMascot: document.getElementById('biteMascot'),
+        biteTimeDisplay: document.getElementById('biteTimeDisplay'),
+
+        overtimeCycleBadge: document.getElementById('overtimeCycleBadge'),
+        overtimeBarFill: document.getElementById('overtimeBarFill'),
+        overtimeMascot: document.getElementById('overtimeMascot'),
+        overtimeTimeDisplay: document.getElementById('overtimeTimeDisplay'),
+        themePills: document.querySelectorAll('.theme-pill'),
+
+        mainActionBtn: document.getElementById('mainActionBtn'),
+        mainBtnIcon: document.getElementById('mainBtnIcon'),
+        mainBtnText: document.getElementById('mainBtnText'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        pauseBtnIcon: document.getElementById('pauseBtnIcon'),
+        pauseBtnText: document.getElementById('pauseBtnText'),
+        resetBtn: document.getElementById('resetBtn'),
+
+        toastBanner: document.getElementById('toastBanner'),
+
+        totalMinutesInput: document.getElementById('totalMinutesInput'),
+        totalMinusBtn: document.getElementById('totalMinusBtn'),
+        totalPlusBtn: document.getElementById('totalPlusBtn'),
+        biteSecondsInput: document.getElementById('biteSecondsInput'),
+        biteMinusBtn: document.getElementById('biteMinusBtn'),
+        bitePlusBtn: document.getElementById('bitePlusBtn'),
+        totalChips: document.querySelectorAll('.total-chip'),
+        biteChips: document.querySelectorAll('.bite-chip'),
+
+        historyList: document.getElementById('historyList'),
+        emptyHistoryState: document.getElementById('emptyHistoryState'),
+        summaryStats: document.getElementById('summaryStats'),
+        exportExcelBtn: document.getElementById('exportExcelBtn'),
+
+        summaryModal: document.getElementById('summaryModal'),
+        modalSummaryText: document.getElementById('modalSummaryText'),
+        modalExportExcelBtn: document.getElementById('modalExportExcelBtn'),
+        modalCancelBtn: document.getElementById('modalCancelBtn'),
+        modalConfirmResetBtn: document.getElementById('modalConfirmResetBtn'),
+
+        confettiCanvas: document.getElementById('confettiCanvas'),
+        rewardOverlay: document.getElementById('rewardOverlay'),
+        rewardCard: document.getElementById('rewardCard'),
+        rewardMascotWrap: document.getElementById('rewardMascotWrap'),
+        rewardTitle: document.getElementById('rewardTitle'),
+        rewardSubtitle: document.getElementById('rewardSubtitle')
+      };
+
+      // ================== 可愛音效引擎 (Web Audio API) ==================
+      let audioCtx = null;
+      function getAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, startTime, duration, type = 'sine', volume = 0.16) {
+        const ctx = getAudioCtx();
+        if (!ctx || !state.soundEnabled) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      }
+
+      function playSound(kind) {
+        if (!state.soundEnabled) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (kind === 'start') {
+          // 輕快開動音 C5 -> E5 -> G5
+          playTone(523.25, now, 0.12, 'triangle', 0.16);
+          playTone(659.25, now + 0.09, 0.12, 'triangle', 0.16);
+          playTone(783.99, now + 0.18, 0.2, 'triangle', 0.18);
+        } else if (kind === 'dingdong') {
+          // 準時完成獎勵「叮咚！」 C5 -> G5 -> C6
+          playTone(523.25, now, 0.14, 'sine', 0.2);
+          playTone(783.99, now + 0.11, 0.16, 'sine', 0.2);
+          playTone(1046.5, now + 0.22, 0.35, 'sine', 0.22);
+        } else if (kind === 'finishSoft') {
+          // 超時但還是吃完的鼓勵音 E5 -> G5
+          playTone(659.25, now, 0.15, 'triangle', 0.15);
+          playTone(783.99, now + 0.13, 0.25, 'triangle', 0.16);
+        } else if (kind === 'overtime') {
+          // 每口限時歸零的溫柔提醒音 G4 -> E4
+          playTone(392.0, now, 0.18, 'sine', 0.16);
+          playTone(329.63, now + 0.2, 0.28, 'sine', 0.16);
+        } else if (kind === 'pop') {
+          // 可愛按鈕啵聲
+          playTone(600, now, 0.06, 'sine', 0.1);
+        }
+      }
+
+      // ================== 螢幕常亮 (Wake Lock) ==================
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !state.wakeLock) {
+            state.wakeLock = await navigator.wakeLock.request('screen');
+          }
+        } catch (_) {}
+      }
+
+      function releaseWakeLock() {
+        if (state.wakeLock) {
+          state.wakeLock.release().catch(() => {});
+          state.wakeLock = null;
+        }
+      }
+
+      // ================== 時間格式化 ==================
+      function formatMMSS(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function formatOvertimeMMSS(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const m = Math.floor(totalSec / 60);
+        const s = totalSec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function formatDurationLabel(sec) {
+        if (sec < 60) return `${sec} 秒`;
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return s === 0 ? `${m} 分 00 秒` : `${m} 分 ${s} 秒`;
+      }
+
+      // ================== UI 更新 ==================
+      let toastTimer = null;
+      function showToast(msg, bg = '#FFF8CC') {
+        el.toastBanner.textContent = msg;
+        el.toastBanner.style.background = bg;
+        el.toastBanner.classList.remove('hidden');
+        el.toastBanner.classList.remove('animate-pop');
+        void el.toastBanner.offsetWidth;
+        el.toastBanner.classList.add('animate-pop');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toastBanner.classList.add('hidden');
+        }, 2800);
+      }
+
+      // ================== 準時獎勵：大型三麗鷗角色 + 彩砲 ==================
+      const SANRIO_REWARDS = [
+        /* 1. Hello Kitty 凱蒂貓：寬橢圓白貓臉、左耳紅粉蝴蝶結、三根鬍鬚、小黃鼻、藍色吊帶褲領 */
+        {
+          name: '凱蒂貓',
+          title: '凱蒂貓幫你拍拍手！',
+          shadow: '#FF8FAB',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FFE5EC"/>
+            <!-- 吊帶褲上衣 -->
+            <path d="M40 90C40 84 88 84 88 90L91 103C82 108 46 108 37 103Z" fill="#60A5FA" stroke="#5C4033" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M46 86H82V94H46Z" fill="#FFE66D" stroke="#5C4033" stroke-width="2.5"/>
+            <circle cx="49" cy="95" r="2.6" fill="#FFE66D" stroke="#5C4033" stroke-width="1.8"/>
+            <circle cx="79" cy="95" r="2.6" fill="#FFE66D" stroke="#5C4033" stroke-width="1.8"/>
+            <!-- 寬橢圓貓頭與尖耳 -->
+            <path d="M23 42L28 15L47 29C53 27.5 75 27.5 81 29L100 15L105 42C109 50 109 64 102 74C94 85 80 88 64 88C48 88 34 85 26 74C19 64 19 50 23 42Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- 標誌性傾斜蝴蝶結（右耳/凱蒂左耳） -->
+            <g transform="translate(88,26) rotate(22)">
+              <path d="M-2 0C-7 -8 -16 -7 -16 0C-16 7 -7 8 -2 2V-2Z" fill="#FF3B6B" stroke="#5C4033" stroke-width="2.8" stroke-linejoin="round"/>
+              <path d="M2 0C7 -8 16 -7 16 0C16 7 7 8 2 2V-2Z" fill="#FF3B6B" stroke="#5C4033" stroke-width="2.8" stroke-linejoin="round"/>
+              <circle cx="0" cy="0" r="4.5" fill="#FF3B6B" stroke="#5C4033" stroke-width="2.6"/>
+            </g>
+            <!-- 豎橢圓黑眼與黃色橢圓鼻 -->
+            <ellipse cx="44" cy="59" rx="3.4" ry="4.8" fill="#3B271E"/>
+            <ellipse cx="84" cy="59" rx="3.4" ry="4.8" fill="#3B271E"/>
+            <ellipse cx="64" cy="65" rx="5.2" ry="3.5" fill="#FFD43B" stroke="#5C4033" stroke-width="2.2"/>
+            <!-- 腮紅 -->
+            <ellipse cx="36" cy="67" rx="5.5" ry="3" fill="#FFB3C6" opacity="0.75"/>
+            <ellipse cx="92" cy="67" rx="5.5" ry="3" fill="#FFB3C6" opacity="0.75"/>
+            <!-- 左右各三根鬍鬚 -->
+            <path d="M12 52L25 55M10 60H24M13 68L25 65" stroke="#5C4033" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M116 52L103 55M118 60H104M115 68L103 65" stroke="#5C4033" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>`
+        },
+        /* 2. My Melody 美樂蒂：粉紅連帽頭巾、一邊直耳一邊微彎垂耳、小白花裝飾 */
+        {
+          name: '美樂蒂',
+          title: '美樂蒂送你一朵小花花！',
+          shadow: '#F472B6',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FFF0F5"/>
+            <!-- 左耳直立 + 右耳經典微折彎 -->
+            <path d="M39 46C34 22 39 9 47 10C54 11 55 28 53 42" fill="#FF6B9D" stroke="#5C4033" stroke-width="3.6" stroke-linejoin="round"/>
+            <path d="M77 42C80 26 84 12 91 12C98 12 101 21 96 29C92 35 88 39 87 46" fill="#FF6B9D" stroke="#5C4033" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- 頭巾主體 -->
+            <path d="M27 72C27 48 42 36 64 36C86 36 101 48 101 72C101 90 87 98 64 98C41 98 27 90 27 72Z" fill="#FF6B9D" stroke="#5C4033" stroke-width="3.6"/>
+            <!-- 白色臉孔區 -->
+            <path d="M36 73C36 58 47 50 64 50C81 50 92 58 92 73C92 86 81 92 64 92C47 92 36 86 36 73Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.6"/>
+            <!-- 豎橢圓眼、黃鼻、甜笑 -->
+            <ellipse cx="49" cy="69" rx="3.2" ry="4.5" fill="#3B271E"/>
+            <ellipse cx="79" cy="69" rx="3.2" ry="4.5" fill="#3B271E"/>
+            <ellipse cx="64" cy="73.5" rx="4.2" ry="2.8" fill="#FFD43B" stroke="#5C4033" stroke-width="2"/>
+            <path d="M58 80C61 83 67 83 70 80" stroke="#5C4033" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="42" cy="76" rx="4.5" ry="2.6" fill="#FFB3C6"/>
+            <ellipse cx="86" cy="76" rx="4.5" ry="2.6" fill="#FFB3C6"/>
+            <!-- 經典五瓣小白花 -->
+            <g transform="translate(86,44)">
+              <circle cx="0" cy="-6" r="4.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2"/>
+              <circle cx="5.7" cy="-1.8" r="4.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2"/>
+              <circle cx="3.5" cy="4.8" r="4.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2"/>
+              <circle cx="-3.5" cy="4.8" r="4.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2"/>
+              <circle cx="-5.7" cy="-1.8" r="4.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2"/>
+              <circle cx="0" cy="0" r="3.8" fill="#FFD43B" stroke="#5C4033" stroke-width="1.8"/>
+            </g>
+          </svg>`
+        },
+        /* 3. Kuromi 酷洛米：黑色小丑惡魔尖耳帽（耳尖有圓球）、額頭粉紅骷髏、邪氣睫毛眼與壞笑 */
+        {
+          name: '酷洛米',
+          title: '酷洛米偷偷幫你加油！',
+          shadow: '#A855F7',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#F3E8FF"/>
+            <!-- 黑色小丑領 -->
+            <path d="M40 94L50 105L64 96L78 105L88 94Z" fill="#2B213A" stroke="#5C4033" stroke-width="2.6" stroke-linejoin="round"/>
+            <circle cx="50" cy="105" r="3" fill="#FF6B9D" stroke="#5C4033" stroke-width="1.8"/>
+            <circle cx="78" cy="105" r="3" fill="#FF6B9D" stroke="#5C4033" stroke-width="1.8"/>
+            <!-- 黑色尖耳頭套（兩側長尖角 + 耳尖圓球） -->
+            <path d="M32 52L20 14L50 34C56 32 72 32 78 34L108 14L96 52C102 60 102 76 94 86C86 94 76 96 64 96C52 96 42 94 34 86C26 76 26 60 32 52Z" fill="#2B213A" stroke="#5C4033" stroke-width="3.2" stroke-linejoin="round"/>
+            <circle cx="19" cy="14" r="5" fill="#2B213A" stroke="#5C4033" stroke-width="2.6"/>
+            <circle cx="109" cy="14" r="5" fill="#2B213A" stroke="#5C4033" stroke-width="2.6"/>
+            <!-- 白色臉孔（上方呈 M 型瀏海帽緣） -->
+            <path d="M36 74C36 60 44 50 54 50C59 50 62 54 64 58C66 54 69 50 74 50C84 50 92 60 92 74C92 86 81 92 64 92C47 92 36 86 36 74Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.6"/>
+            <!-- 額頭標誌性粉紅骷髏 -->
+            <g transform="translate(64,41)">
+              <ellipse cx="0" cy="-1" rx="8.5" ry="6.5" fill="#FF6B9D" stroke="#2B213A" stroke-width="1.8"/>
+              <rect x="-4.5" y="4" width="9" height="4" rx="1.5" fill="#FF6B9D" stroke="#2B213A" stroke-width="1.6"/>
+              <circle cx="-3.2" cy="-1" r="1.8" fill="#2B213A"/>
+              <circle cx="3.2" cy="-1" r="1.8" fill="#2B213A"/>
+            </g>
+            <!-- 酷洛米微斜眼神 + 睫毛 -->
+            <path d="M43 66L54 68" stroke="#2B213A" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M43 66L40 63" stroke="#2B213A" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="49" cy="70" rx="3.4" ry="4" fill="#2B213A"/>
+            <path d="M85 66L74 68" stroke="#2B213A" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M85 66L88 63" stroke="#2B213A" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="79" cy="70" rx="3.4" ry="4" fill="#2B213A"/>
+            <!-- 粉紅小圓鼻與自信壞笑 -->
+            <ellipse cx="64" cy="75" rx="3.2" ry="2.2" fill="#FF6B9D" stroke="#5C4033" stroke-width="1.6"/>
+            <path d="M56 81C60 85 68 85 72 80" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="42" cy="77" rx="4" ry="2.4" fill="#FFB3C6"/>
+            <ellipse cx="86" cy="77" rx="4" ry="2.4" fill="#FFB3C6"/>
+          </svg>`
+        },
+        /* 4. Cinnamoroll 大耳狗喜拿：超長蓬鬆垂耳、水藍橢圓眼、粉紅腮紅、ω 小嘴 */
+        {
+          name: '大耳狗',
+          title: '大耳狗飛過來讚美你！',
+          shadow: '#7DD3FC',
+          svg: `<svg width="176" height="154" viewBox="0 0 144 118" fill="none">
+            <circle cx="72" cy="59" r="54" fill="#DCF2FF"/>
+            <!-- 左右超長大垂耳 -->
+            <path d="M38 52C20 50 6 62 9 76C12 89 28 88 38 77C42 72 44 65 44 58" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.6" stroke-linejoin="round"/>
+            <path d="M106 52C124 50 138 62 135 76C132 89 116 88 106 77C102 72 100 65 100 58" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- 圓胖白臉 -->
+            <ellipse cx="72" cy="58" rx="36" ry="28" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.6"/>
+            <!-- 藍眼睛 -->
+            <ellipse cx="55" cy="57" rx="4" ry="5.2" fill="#38BDF8" stroke="#1E6091" stroke-width="1.6"/>
+            <ellipse cx="89" cy="57" rx="4" ry="5.2" fill="#38BDF8" stroke="#1E6091" stroke-width="1.6"/>
+            <!-- 粉紅腮紅 -->
+            <ellipse cx="45" cy="65" rx="6.5" ry="3.8" fill="#FFB3C6"/>
+            <ellipse cx="99" cy="65" rx="6.5" ry="3.8" fill="#FFB3C6"/>
+            <!-- 招牌 ω 小嘴 -->
+            <path d="M64 62C64 66 72 66 72 62C72 66 80 66 80 62" stroke="#5C4033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- 星星點綴 -->
+            <path d="M26 26L28.5 32L35 33L30 37.5L31 44L26 40.5L21 44L22 37.5L17 33L23.5 32Z" fill="#FFE66D" stroke="#5C4033" stroke-width="2"/>
+            <path d="M118 24L120 29L125 30L121 33.5L122 38.5L118 35.5L114 38.5L115 33.5L111 30L116 29Z" fill="#FFE66D" stroke="#5C4033" stroke-width="2"/>
+          </svg>`
+        },
+        /* 5. Pompompurin 布丁狗：鵝黃圓胖黃金獵犬、招牌咖啡色貝雷帽、小垂耳、ω 狗鼻嘴 */
+        {
+          name: '布丁狗',
+          title: '布丁狗說你超厲害！',
+          shadow: '#FBBF24',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FFFBEB"/>
+            <!-- 身體微露 -->
+            <path d="M36 96C36 86 92 86 92 96L95 106C84 111 44 111 33 106Z" fill="#FFE169" stroke="#5C4033" stroke-width="3.4"/>
+            <!-- 垂耳 -->
+            <path d="M30 50C15 53 11 72 19 80C25 85 33 76 35 64" fill="#FFE169" stroke="#5C4033" stroke-width="3.6" stroke-linejoin="round"/>
+            <path d="M98 50C113 53 117 72 109 80C103 85 95 76 93 64" fill="#FFE169" stroke="#5C4033" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- 圓胖臉 -->
+            <ellipse cx="64" cy="64" rx="35" ry="29" fill="#FFE169" stroke="#5C4033" stroke-width="3.6"/>
+            <!-- 咖啡色貝雷帽 -->
+            <ellipse cx="64" cy="35" rx="23" ry="10" fill="#7B4B2A" stroke="#5C4033" stroke-width="3.2"/>
+            <path d="M62 25C62 20 66 20 66 25" stroke="#5C4033" stroke-width="3" stroke-linecap="round"/>
+            <!-- 小黑圓眼 -->
+            <circle cx="50" cy="60" r="3.4" fill="#3B271E"/>
+            <circle cx="78" cy="60" r="3.4" fill="#3B271E"/>
+            <!-- 咖啡鼻 + ω 狗嘴 -->
+            <ellipse cx="64" cy="64" rx="3.4" ry="2.4" fill="#5C4033"/>
+            <path d="M56 68C58 72 63 71 64 66C65 71 70 72 72 68" stroke="#5C4033" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="42" cy="68" rx="5.2" ry="3" fill="#FFB3C6" opacity="0.8"/>
+            <ellipse cx="86" cy="68" rx="5.2" ry="3" fill="#FFB3C6" opacity="0.8"/>
+          </svg>`
+        },
+        /* 6. Pochacco 帕恰狗：純白小狗、兩側大黑色垂耳、頭頂三根翹黑毛、紅色上衣 */
+        {
+          name: '帕恰狗',
+          title: '帕恰狗幫你踢進一球！',
+          shadow: '#6EE7B7',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#F0FDF4"/>
+            <!-- 經典紅白運動T恤 -->
+            <path d="M40 94C42 85 86 85 88 94L91 106C81 111 47 111 37 106Z" fill="#EF4444" stroke="#5C4033" stroke-width="3.2"/>
+            <path d="M53 89C56 95 72 95 75 89" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.4"/>
+            <!-- 兩側黑色大垂耳（帕恰狗最明顯特徵！） -->
+            <path d="M31 44C15 50 10 74 19 82C26 88 35 76 35 61" fill="#231F20" stroke="#5C4033" stroke-width="3.2" stroke-linejoin="round"/>
+            <path d="M97 44C113 50 118 74 109 82C102 88 93 76 93 61" fill="#231F20" stroke="#5C4033" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- 頭頂三撮黑毛 -->
+            <path d="M59 31L54 20M64 30V17M69 31L74 20" stroke="#231F20" stroke-width="3.8" stroke-linecap="round"/>
+            <!-- 圓白頭 -->
+            <ellipse cx="64" cy="61" rx="34" ry="30" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.6"/>
+            <!-- 黑色小眼睛與黑圓鼻 -->
+            <ellipse cx="48" cy="57" rx="3.3" ry="4.5" fill="#231F20"/>
+            <ellipse cx="80" cy="57" rx="3.3" ry="4.5" fill="#231F20"/>
+            <circle cx="64" cy="64" r="4.5" fill="#231F20"/>
+            <!-- 腮紅與開心小嘴 -->
+            <ellipse cx="40" cy="66" rx="5" ry="2.8" fill="#FFB3C6"/>
+            <ellipse cx="88" cy="66" rx="5" ry="2.8" fill="#FFB3C6"/>
+            <path d="M58 74C61 78 67 78 70 74" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`
+        },
+        /* 7. Little Twin Stars – Lala 拉拉：柔粉長捲髮少女、金色星星髮飾、星光棒 */
+        {
+          name: '雙星仙子拉拉',
+          title: '拉拉仙子撒星星祝賀你！',
+          shadow: '#FCA5A5',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FFF5F7"/>
+            <!-- 柔粉長捲髮（左右垂落蓬鬆波浪） -->
+            <path d="M27 56C20 40 31 20 64 20C97 20 108 40 101 56C106 69 102 86 90 92C85 95 79 92 78 88H50C49 92 43 95 38 92C26 86 22 69 27 56Z" fill="#FFB8D0" stroke="#5C4033" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- 淡紫/粉白洋裝領 -->
+            <path d="M44 92L64 106L84 92Z" fill="#FFF" stroke="#5C4033" stroke-width="2.6" stroke-linejoin="round"/>
+            <!-- 臉蛋 -->
+            <ellipse cx="64" cy="62" rx="25" ry="23" fill="#FFF5EA" stroke="#5C4033" stroke-width="3"/>
+            <!-- 拉拉弧形齊瀏海 -->
+            <path d="M38 56C44 43 54 41 64 46C74 41 84 43 90 56C82 47 72 47 64 52C56 47 46 47 38 56Z" fill="#FFB8D0" stroke="#5C4033" stroke-width="2.4" stroke-linejoin="round"/>
+            <!-- 頭頂星星 -->
+            <path d="M40 24L42.5 29.5L48.5 30.5L44 34.5L45 40.5L40 37.5L35 40.5L36 34.5L31.5 30.5L37.5 29.5Z" fill="#FFE66D" stroke="#5C4033" stroke-width="2"/>
+            <!-- 溫柔圓眼與紅潤臉頰 -->
+            <circle cx="53" cy="63" r="3.4" fill="#5C4033"/>
+            <circle cx="75" cy="63" r="3.4" fill="#5C4033"/>
+            <ellipse cx="46" cy="69" rx="4.5" ry="2.6" fill="#FF9EBB"/>
+            <ellipse cx="82" cy="69" rx="4.5" ry="2.6" fill="#FF9EBB"/>
+            <path d="M60 72C62 74.5 66 74.5 68 72" stroke="#5C4033" stroke-width="2.3" stroke-linecap="round"/>
+            <!-- 魔法星星棒 -->
+            <path d="M98 62L106 88" stroke="#FFD43B" stroke-width="4" stroke-linecap="round"/>
+            <path d="M97 50L99.5 56L106 57L101 61L102 67.5L97 64L92 67.5L93 61L88 57L94.5 56Z" fill="#FFE66D" stroke="#5C4033" stroke-width="2"/>
+          </svg>`
+        },
+        /* 8. Little Twin Stars – Kiki 奇奇：天藍短蓬鬆髮男孩、背後金色大星星 */
+        {
+          name: '雙星仙子奇奇',
+          title: '奇奇仙子用魔法替你加油！',
+          shadow: '#93C5FD',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#EFF9FF"/>
+            <!-- 背後金色大星星 -->
+            <path d="M98 18L102 28L113 29L105 36L107 47L98 41L89 47L91 36L83 29L94 28Z" fill="#FFE66D" stroke="#5C4033" stroke-width="2.4" stroke-linejoin="round"/>
+            <!-- 藍色領子小衣服 -->
+            <path d="M44 90C46 84 82 84 84 90L87 104C78 108 50 108 41 104Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="3"/>
+            <!-- 天藍蓬鬆微翹短髮 -->
+            <path d="M35 55C32 36 44 21 64 21C84 21 96 36 93 55C96 63 92 70 86 70H42C36 70 32 63 35 55Z" fill="#7DD3FC" stroke="#5C4033" stroke-width="3.2"/>
+            <!-- 臉蛋 -->
+            <ellipse cx="64" cy="63" rx="25" ry="23" fill="#FFF5EA" stroke="#5C4033" stroke-width="3"/>
+            <!-- 奇奇斜分短瀏海 -->
+            <path d="M39 54C46 42 57 42 64 49C71 42 82 42 89 54C81 47 72 48 64 54C56 48 47 47 39 54Z" fill="#7DD3FC" stroke="#5C4033" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle cx="53" cy="64" r="3.4" fill="#5C4033"/>
+            <circle cx="75" cy="64" r="3.4" fill="#5C4033"/>
+            <ellipse cx="46" cy="70" rx="4.5" ry="2.6" fill="#FF9EBB"/>
+            <ellipse cx="82" cy="70" rx="4.5" ry="2.6" fill="#FF9EBB"/>
+            <path d="M60 73C62 75.5 66 75.5 68 73" stroke="#5C4033" stroke-width="2.3" stroke-linecap="round"/>
+          </svg>`
+        },
+        /* 9. Gudetama 蛋黃哥：波浪狀蛋白灘、軟爛金色蛋黃人、半閉無力橫線眼、張小嘴 + 懶洋洋小屁股/手 */
+        {
+          name: '蛋黃哥',
+          title: '蛋黃哥勉強舉起拇指誇你！',
+          shadow: '#FDE68A',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FFFBEB"/>
+            <!-- 波浪形蛋白灘 -->
+            <path d="M18 76C14 66 26 57 42 60C55 52 80 52 91 61C106 60 116 70 110 81C105 91 88 94 74 91C60 97 38 95 28 89C19 86 20 80 18 76Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- 軟趴趴的黃金蛋黃身體 -->
+            <path d="M36 68C34 50 47 36 64 36C81 36 94 49 92 67C91 77 79 81 64 81C48 81 37 77 36 68Z" fill="#FFB703" stroke="#5C4033" stroke-width="3.4" stroke-linejoin="round"/>
+            <!-- 蛋黃高光 -->
+            <path d="M47 45C51 41 58 40 62 41" stroke="#FFF3B0" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- 經典無力橫橢圓眼（中間微垂） -->
+            <path d="M46 58C48 56 54 56 56 58C54 60 48 60 46 58Z" fill="#5C4033"/>
+            <path d="M72 58C74 56 80 56 82 58C80 60 74 60 72 58Z" fill="#5C4033"/>
+            <!-- 經典小開口「…」嘴 -->
+            <ellipse cx="64" cy="65" rx="4.8" ry="3.2" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.2"/>
+            <!-- 勉強舉起的小手按讚 -->
+            <path d="M89 58C97 53 102 47 101 41C100 37 95 37 94 42L92 48" fill="#FFB703" stroke="#5C4033" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`
+        },
+        /* 10. Keroppi 大眼蛙：頭頂兩個大圓白眼、寬扁綠臉、粉色圓腮紅、大 V 字笑嘴、紅白條紋衣 */
+        {
+          name: '大眼蛙',
+          title: '大眼蛙大聲呱呱為你歡呼！',
+          shadow: '#6EE7B7',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#ECFDF5"/>
+            <!-- 紅白條紋上衣 + 小領結 -->
+            <path d="M40 94C42 84 86 84 88 94L91 105C81 110 47 110 37 105Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.2"/>
+            <path d="M48 88V108M64 88V109M80 88V108" stroke="#EF4444" stroke-width="5"/>
+            <path d="M40 94C42 84 86 84 88 94L91 105C81 110 47 110 37 105Z" fill="none" stroke="#5C4033" stroke-width="3.2"/>
+            <!-- 寬扁翠綠青蛙頭 -->
+            <ellipse cx="64" cy="69" rx="38" ry="24" fill="#7AD957" stroke="#5C4033" stroke-width="3.6"/>
+            <!-- 頭頂超大雙圓眼 -->
+            <circle cx="46" cy="40" r="16.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.6"/>
+            <circle cx="82" cy="40" r="16.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.6"/>
+            <!-- 眼珠微向內看 -->
+            <circle cx="50" cy="42" r="6.2" fill="#3B271E"/>
+            <circle cx="78" cy="42" r="6.2" fill="#3B271E"/>
+            <!-- 粉紅大圓腮紅 -->
+            <circle cx="38" cy="70" r="6.5" fill="#FF8FAB"/>
+            <circle cx="90" cy="70" r="6.5" fill="#FF8FAB"/>
+            <!-- 經典 V 字開心大笑嘴 -->
+            <path d="M47 68L64 79L81 68" stroke="#5C4033" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`
+        },
+        /* 11. Badtz-Maru 酷企鵝：頭頂四根刺蝟黑髮、平蓋半閉厭世酷酷白眼、黃色菱形鳥嘴 */
+        {
+          name: '酷企鵝',
+          title: '酷企鵝豎起拇指說你最酷！',
+          shadow: '#6B7280',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#F1F5F9"/>
+            <!-- 企鵝圓身體 -->
+            <ellipse cx="64" cy="84" rx="28" ry="22" fill="#222222" stroke="#5C4033" stroke-width="3.2"/>
+            <ellipse cx="64" cy="88" rx="18" ry="15" fill="#FFFFFF"/>
+            <!-- 頭頂 4 根招牌尖刺頭髮 -->
+            <path d="M36 42L26 24L48 33L52 14L64 29L76 14L80 33L102 24L92 42" fill="#222222" stroke="#5C4033" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- 黑頭與白臉下半 -->
+            <ellipse cx="64" cy="55" rx="31" ry="25" fill="#222222" stroke="#5C4033" stroke-width="3.4"/>
+            <path d="M38 59C38 51 90 51 90 59C90 73 79 79 64 79C49 79 38 73 38 59Z" fill="#FFFFFF"/>
+            <!-- 招牌平上眼瞼（半閉酷酷眼） -->
+            <path d="M40 52H58C58 60 41 60 40 52Z" fill="#FFFFFF" stroke="#222222" stroke-width="2.2"/>
+            <path d="M70 52H88C87 60 70 60 70 52Z" fill="#FFFFFF" stroke="#222222" stroke-width="2.2"/>
+            <circle cx="51" cy="55" r="2.6" fill="#222222"/>
+            <circle cx="77" cy="55" r="2.6" fill="#222222"/>
+            <!-- 黃色菱形鳥嘴 -->
+            <path d="M56 64L64 60L72 64L64 70Z" fill="#FACC15" stroke="#5C4033" stroke-width="2.2" stroke-linejoin="round"/>
+          </svg>`
+        },
+        /* 12. Hangyodon 人魚漢頓：青綠魚頭人、頭頂魚鰭冠、大圓凸眼、超大粉紅厚嘴唇！ */
+        {
+          name: '人魚漢頓',
+          title: '漢頓從大海游來幫你慶祝！',
+          shadow: '#2DD4BF',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#ECFEFF"/>
+            <!-- 身體與魚鰭 -->
+            <path d="M42 92C44 82 84 82 86 92L88 104C78 109 50 109 40 104Z" fill="#2DD4BF" stroke="#5C4033" stroke-width="3.2"/>
+            <!-- 頭頂鋸齒魚鰭冠 -->
+            <path d="M53 26L58 14L64 21L70 14L75 26" fill="#FBBF24" stroke="#5C4033" stroke-width="2.8" stroke-linejoin="round"/>
+            <!-- 左右魚耳朵鰭 -->
+            <path d="M31 54L18 46L21 63L31 64" fill="#2DD4BF" stroke="#5C4033" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M97 54L110 46L107 63L97 64" fill="#2DD4BF" stroke="#5C4033" stroke-width="3" stroke-linejoin="round"/>
+            <!-- 藍綠色魚臉 -->
+            <ellipse cx="64" cy="57" rx="34" ry="30" fill="#5EEAD4" stroke="#5C4033" stroke-width="3.4"/>
+            <!-- 超大圓白眼 -->
+            <circle cx="49" cy="46" r="10.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.8"/>
+            <circle cx="79" cy="46" r="10.5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.8"/>
+            <circle cx="51" cy="47" r="4" fill="#3B271E"/>
+            <circle cx="77" cy="47" r="4" fill="#3B271E"/>
+            <!-- 漢頓最經典：超大厚粉紅魚唇！ -->
+            <path d="M44 69C44 61 56 60 64 63C72 60 84 61 84 69C84 78 73 82 64 82C55 82 44 78 44 69Z" fill="#FF7597" stroke="#5C4033" stroke-width="2.8"/>
+            <path d="M47 70H81" stroke="#5C4033" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>`
+        },
+        /* 13. Tuxedosam 山姆企鵝：粉藍圓企鵝、白色水手圓帽、標誌性紅色蝴蝶結領結、小橘黃嘴 */
+        {
+          name: '山姆企鵝',
+          title: '山姆企鵝紳士地向你鞠躬！',
+          shadow: '#93C5FD',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#EFF6FF"/>
+            <!-- 胖嘟嘟粉藍身體與白肚 -->
+            <ellipse cx="64" cy="70" rx="35" ry="33" fill="#7DD3FC" stroke="#5C4033" stroke-width="3.6"/>
+            <ellipse cx="64" cy="74" rx="24" ry="23" fill="#FFFFFF"/>
+            <!-- 標誌性白色水手小圓帽 + 藍緞帶 -->
+            <path d="M46 37C46 27 82 27 82 37Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="3"/>
+            <rect x="44" y="34" width="40" height="6" rx="3" fill="#60A5FA" stroke="#5C4033" stroke-width="2.4"/>
+            <!-- 黑圓眼與黃橘企鵝嘴 -->
+            <circle cx="51" cy="57" r="3.4" fill="#3B271E"/>
+            <circle cx="77" cy="57" r="3.4" fill="#3B271E"/>
+            <ellipse cx="43" cy="64" rx="4.5" ry="2.6" fill="#FFB3C6"/>
+            <ellipse cx="85" cy="64" rx="4.5" ry="2.6" fill="#FFB3C6"/>
+            <path d="M57 62C57 59 71 59 71 62C71 67 67 69 64 69C61 69 57 67 57 62Z" fill="#FBBF24" stroke="#5C4033" stroke-width="2.2"/>
+            <!-- 紅色大領結蝴蝶結 -->
+            <path d="M64 78L50 71V85L64 78ZM64 78L78 71V85L64 78Z" fill="#EF4444" stroke="#5C4033" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle cx="64" cy="78" r="3.8" fill="#EF4444" stroke="#5C4033" stroke-width="2.2"/>
+          </svg>`
+        },
+        /* 14. Wish Me Mell 許願兔：奶白柔軟垂耳兔（粉粉內耳）、蓬蓬兩頰、柔和笑臉與彩色星星 */
+        {
+          name: '許願兔',
+          title: '許願兔許願你每口都準時！',
+          shadow: '#FCA5A5',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FFF5F7"/>
+            <!-- 左右長大白兔耳（內粉紅） -->
+            <ellipse cx="45" cy="29" rx="9" ry="21" transform="rotate(-12 45 29)" fill="#FFFDF9" stroke="#5C4033" stroke-width="3.2"/>
+            <ellipse cx="45" cy="30" rx="4.5" ry="13" transform="rotate(-12 45 30)" fill="#FFC2D1"/>
+            <ellipse cx="83" cy="29" rx="9" ry="21" transform="rotate(12 83 29)" fill="#FFFDF9" stroke="#5C4033" stroke-width="3.2"/>
+            <ellipse cx="83" cy="30" rx="4.5" ry="13" transform="rotate(12 83 30)" fill="#FFC2D1"/>
+            <!-- 蓬蓬兩頰圓白臉 -->
+            <path d="M32 68C28 53 42 41 64 41C86 41 100 53 96 68C99 76 92 88 79 90C71 92 57 92 49 90C36 88 29 76 32 68Z" fill="#FFFDF9" stroke="#5C4033" stroke-width="3.4"/>
+            <!-- 圓眼、粉圓鼻與甜笑 -->
+            <circle cx="50" cy="64" r="3.6" fill="#5C4033"/>
+            <circle cx="78" cy="64" r="3.6" fill="#5C4033"/>
+            <ellipse cx="42" cy="71" rx="5.5" ry="3.2" fill="#FFB3C6"/>
+            <ellipse cx="86" cy="71" rx="5.5" ry="3.2" fill="#FFB3C6"/>
+            <ellipse cx="64" cy="69" rx="3.4" ry="2.4" fill="#FF8FAB" stroke="#5C4033" stroke-width="1.6"/>
+            <path d="M58 75C61 78 67 78 70 75" stroke="#5C4033" stroke-width="2.4" stroke-linecap="round"/>
+            <!-- 彩色心形/星星裝飾 -->
+            <circle cx="28" cy="84" r="4" fill="#FFE66D" stroke="#5C4033" stroke-width="1.8"/>
+            <circle cx="100" cy="84" r="4" fill="#A7F3D0" stroke="#5C4033" stroke-width="1.8"/>
+          </svg>`
+        },
+        /* 15. Cogimyun 小麥粉精靈：蓬鬆雲朵狀純白麵粉糰精靈（無蘑菇帽！）、軟萌豆豆眼與小花邊 */
+        {
+          name: '小麥粉精靈',
+          title: '小麥粉精靈灑魔法粉給你！',
+          shadow: '#FDE68A',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FFFBEB"/>
+            <!-- 蓬鬆雲朵麵粉糰身體（經典波浪棉花團造型） -->
+            <path d="M35 76C23 74 20 58 29 48C27 36 39 24 53 27C60 19 74 19 81 27C95 24 105 36 102 49C111 58 106 75 94 78C92 90 79 97 64 95C49 97 37 90 35 76Z" fill="#FFFDF9" stroke="#C8A992" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- 柔萌小手手 -->
+            <ellipse cx="37" cy="75" rx="6" ry="4.5" fill="#FFFDF9" stroke="#C8A992" stroke-width="2.6"/>
+            <ellipse cx="91" cy="75" rx="6" ry="4.5" fill="#FFFDF9" stroke="#C8A992" stroke-width="2.6"/>
+            <!-- 軟萌豆豆眼與粉紅腮紅 -->
+            <circle cx="52" cy="58" r="3.4" fill="#6D4C41"/>
+            <circle cx="76" cy="58" r="3.4" fill="#6D4C41"/>
+            <ellipse cx="44" cy="64" rx="5" ry="3" fill="#FFB3C6"/>
+            <ellipse cx="84" cy="64" rx="5" ry="3" fill="#FFB3C6"/>
+            <path d="M59 64C61 67 67 67 69 64" stroke="#6D4C41" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- 頭頂點綴小麥花與閃亮小炸蝦蝦尾靈感 -->
+            <circle cx="88" cy="30" r="5" fill="#FFE66D" stroke="#C8A992" stroke-width="2"/>
+            <circle cx="88" cy="30" r="2" fill="#FF9EBB"/>
+          </svg>`
+        },
+        /* 16. Aggretsuko 衝吧烈子：橘棕小熊貓、白色吻部與眉上白斑、尖耳、藍色OL背心、熱血閃電 */
+        {
+          name: '衝吧烈子',
+          title: '烈子吼出：你超棒的啦！',
+          shadow: '#F87171',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FFF1F2"/>
+            <!-- 藍色OL制服背心 + 白襯衫 -->
+            <path d="M40 94C42 84 86 84 88 94L91 105C81 110 47 110 37 105Z" fill="#3B82F6" stroke="#5C4033" stroke-width="3.2"/>
+            <path d="M53 86L64 100L75 86Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="2.2" stroke-linejoin="round"/>
+            <!-- 尖尖小熊貓耳（白內緣） -->
+            <path d="M27 46L23 21L46 33Z" fill="#F97316" stroke="#5C4033" stroke-width="3.4" stroke-linejoin="round"/>
+            <path d="M29 41L27 27L41 34Z" fill="#FFFBEB"/>
+            <path d="M101 46L105 21L82 33Z" fill="#F97316" stroke="#5C4033" stroke-width="3.4" stroke-linejoin="round"/>
+            <path d="M99 41L101 27L87 34Z" fill="#FFFBEB"/>
+            <!-- 橘棕小熊貓圓臉 -->
+            <ellipse cx="64" cy="60" rx="35" ry="29" fill="#F97316" stroke="#5C4033" stroke-width="3.6"/>
+            <!-- 兩頰白色絨毛區 -->
+            <path d="M30 62C34 55 46 57 49 66C52 75 45 84 36 81C30 78 28 69 30 62Z" fill="#FFFDF9"/>
+            <path d="M98 62C94 55 82 57 79 66C76 75 83 84 92 81C98 78 100 69 98 62Z" fill="#FFFDF9"/>
+            <!-- 白色圓嘴吻部 -->
+            <ellipse cx="64" cy="70" rx="14" ry="11" fill="#FFFDF9" stroke="#5C4033" stroke-width="2"/>
+            <!-- 小熊貓眉上白點 -->
+            <circle cx="48" cy="45" r="4.2" fill="#FFFDF9"/>
+            <circle cx="80" cy="45" r="4.2" fill="#FFFDF9"/>
+            <!-- 眼睛 + 黑色小熊貓鼻 -->
+            <circle cx="48" cy="56" r="3.8" fill="#3B271E"/>
+            <circle cx="80" cy="56" r="3.8" fill="#3B271E"/>
+            <ellipse cx="64" cy="65" rx="4.2" ry="2.8" fill="#3B271E"/>
+            <!-- 開心搖滾大笑 -->
+            <path d="M56 72C59 79 69 79 72 72Z" fill="#EF4444" stroke="#5C4033" stroke-width="2" stroke-linejoin="round"/>
+            <!-- 兩側小閃電 -->
+            <path d="M18 35L13 44H19L15 53" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M110 35L115 44H109L113 53" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`
+        }
+      ];
+
+      let rewardTimer = null;
+      let confettiRaf = null;
+      let rewardIdx = 0;
+
+      function hideRewardOverlay() {
+        clearTimeout(rewardTimer);
+        el.rewardOverlay.classList.add('hidden');
+        el.rewardOverlay.classList.remove('flex');
+      }
+
+      function launchConfettiCannon() {
+        const canvas = el.confettiCanvas;
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        canvas.classList.remove('hidden');
+
+        const colors = ['#FF758F', '#FF9EBB', '#5CE1B8', '#6EC6FF', '#FFE66D', '#DFC5FE', '#FFADAD'];
+        const particles = [];
+
+        // 左下、右下雙彩砲齊發 + 頂部撒花
+        for (let i = 0; i < 95; i++) {
+          const fromLeft = i < 40;
+          const fromRight = i >= 40 && i < 80;
+          let x, y, vx, vy;
+          if (fromLeft) {
+            x = 0;
+            y = canvas.height * 0.85;
+            const angle = (-Math.PI / 2.6) + (Math.random() - 0.5) * 0.65;
+            const speed = 12 + Math.random() * 14;
+            vx = Math.cos(angle) * speed + 4;
+            vy = Math.sin(angle) * speed;
+          } else if (fromRight) {
+            x = canvas.width;
+            y = canvas.height * 0.85;
+            const angle = (-Math.PI + Math.PI / 2.6) + (Math.random() - 0.5) * 0.65;
+            const speed = 12 + Math.random() * 14;
+            vx = Math.cos(angle) * speed - 4;
+            vy = Math.sin(angle) * speed;
+          } else {
+            x = Math.random() * canvas.width;
+            y = -20;
+            vx = (Math.random() - 0.5) * 5;
+            vy = 4 + Math.random() * 6;
+          }
+          particles.push({
+            x,
+            y,
+            vx,
+            vy,
+            size: 7 + Math.random() * 7,
+            color: colors[i % colors.length],
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.25,
+            shape: i % 3 // 0: rect, 1: circle, 2: star-ish diamond
+          });
+        }
+
+        cancelAnimationFrame(confettiRaf);
+        const start = performance.now();
+
+        function step(now) {
+          const elapsed = now - start;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          let alive = 0;
+          for (const p of particles) {
+            p.vy += 0.36; // gravity
+            p.vx *= 0.99;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rotation += p.vRot;
+
+            if (p.y < canvas.height + 40) alive++;
+
+            const alpha = elapsed > 1600 ? Math.max(0, 1 - (elapsed - 1600) / 600) : 1;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rotation);
+            ctx.fillStyle = p.color;
+
+            if (p.shape === 0) {
+              ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+            } else if (p.shape === 1) {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size * 0.42, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.moveTo(0, -p.size * 0.6);
+              ctx.lineTo(p.size * 0.45, 0);
+              ctx.lineTo(0, p.size * 0.6);
+              ctx.lineTo(-p.size * 0.45, 0);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          if (elapsed < 2200 && alive > 0) {
+            confettiRaf = requestAnimationFrame(step);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            canvas.classList.add('hidden');
+          }
+        }
+
+        confettiRaf = requestAnimationFrame(step);
+      }
+
+      function triggerCelebration(biteNum, durationSec) {
+        const char = SANRIO_REWARDS[rewardIdx % SANRIO_REWARDS.length];
+        rewardIdx += 1;
+
+        el.rewardMascotWrap.innerHTML = char.svg;
+        el.rewardTitle.textContent = char.title;
+        el.rewardSubtitle.textContent = `⭐ 第 ${biteNum} 口只花了 ${formatDurationLabel(durationSec)}！`;
+        el.rewardCard.style.boxShadow = `0 10px 0 ${char.shadow}, 0 18px 36px rgba(92,64,51,0.22)`;
+
+        el.rewardOverlay.classList.remove('hidden');
+        el.rewardOverlay.classList.add('flex');
+        el.rewardCard.classList.remove('animate-reward');
+        void el.rewardCard.offsetWidth;
+        el.rewardCard.classList.add('animate-reward');
+
+        launchConfettiCannon();
+
+        clearTimeout(rewardTimer);
+        rewardTimer = setTimeout(hideRewardOverlay, 2100);
+      }
+
+      function setMascotPos(mascotEl, pct) {
+        const clamped = Math.max(0, Math.min(100, pct));
+        const offsetPx = (clamped / 100) * 34;
+        mascotEl.style.left = `calc(${clamped}% - ${offsetPx}px)`;
+      }
+
+      function renderBars() {
+        // 1. 總計時間
+        const totalMaxMs = state.totalSettingSec * 1000;
+        const totalPct = totalMaxMs > 0 ? Math.max(0, Math.min(100, (state.totalRemainingMs / totalMaxMs) * 100)) : 0;
+        el.totalBarFill.style.width = `${totalPct}%`;
+        setMascotPos(el.totalMascot, totalPct);
+        el.totalTimeDisplay.textContent = formatMMSS(state.totalRemainingMs);
+
+        // 2. 每口限時
+        const biteMaxMs = state.biteSettingSec * 1000;
+        const bitePct = biteMaxMs > 0 ? Math.max(0, Math.min(100, (state.biteRemainingMs / biteMaxMs) * 100)) : 0;
+        el.biteBarFill.style.width = `${bitePct}%`;
+        setMascotPos(el.biteMascot, bitePct);
+        el.biteTimeDisplay.textContent = formatMMSS(state.biteRemainingMs);
+
+        // 3. 實際每口時間 (超時正向計時，每 60 秒循環填滿)
+        const overtimeSec = Math.floor(state.overtimeMs / 1000);
+        if (state.overtimeMs <= 0) {
+          el.overtimeBarFill.style.width = '0%';
+          setMascotPos(el.overtimeMascot, 0);
+          el.overtimeTimeDisplay.textContent = '00:00';
+          el.overtimeCycleBadge.textContent = state.status === 'idle' ? '待機中' : '準時進行中 ✨';
+          el.overtimeCycleBadge.className = 'text-xs sm:text-sm font-bold text-[#4A8BB8]';
+        } else {
+          const cycleMs = state.overtimeMs % 60000;
+          const pct = (cycleMs === 0 && state.overtimeMs > 0) ? 100 : (cycleMs / 60000) * 100;
+          el.overtimeBarFill.style.width = `${pct}%`;
+          setMascotPos(el.overtimeMascot, pct);
+          el.overtimeTimeDisplay.textContent = formatOvertimeMMSS(state.overtimeMs);
+          const round = Math.floor(overtimeSec / 60) + 1;
+          el.overtimeCycleBadge.textContent = `超時累計中 (第 ${round} 圈)`;
+          el.overtimeCycleBadge.className = 'text-xs sm:text-sm font-bold text-[#E06D53] animate-pulse-soft';
+        }
+      }
+
+      function renderControls() {
+        el.biteCounterBadge.textContent = `第 ${state.biteNumber} 口`;
+
+        if (state.status === 'idle') {
+          el.statusBadge.textContent = '✨ 準備開動囉';
+          el.statusBadge.className = 'inline-flex items-center gap-1 text-sm font-bold px-3 py-0.5 rounded-full bg-[#FFE5EC] border-2 border-[#5C4033] text-[#5C4033]';
+
+          el.mainActionBtn.classList.remove('btn-primary-mint');
+          el.mainActionBtn.classList.add('btn-primary-pink');
+          el.mainBtnIcon.textContent = '🍽️';
+          el.mainBtnText.textContent = '開始吃第一口';
+
+          el.pauseBtn.disabled = true;
+          el.pauseBtnIcon.textContent = '⏸️';
+          el.pauseBtnText.textContent = '暫停';
+        } else if (state.status === 'running') {
+          el.statusBadge.textContent = state.overtimeMs > 0 ? '💦 加油快吃完囉' : '🍓 快樂吃飯中';
+          el.statusBadge.className = state.overtimeMs > 0
+            ? 'inline-flex items-center gap-1 text-sm font-bold px-3 py-0.5 rounded-full bg-[#FFEAD5] border-2 border-[#5C4033] text-[#5C4033]'
+            : 'inline-flex items-center gap-1 text-sm font-bold px-3 py-0.5 rounded-full bg-[#D8FCEF] border-2 border-[#5C4033] text-[#5C4033]';
+
+          el.mainActionBtn.classList.remove('btn-primary-pink');
+          el.mainActionBtn.classList.add('btn-primary-mint');
+          el.mainBtnIcon.textContent = '🌟';
+          el.mainBtnText.textContent = '這口吃完了！';
+
+          el.pauseBtn.disabled = false;
+          el.pauseBtnIcon.textContent = '⏸️';
+          el.pauseBtnText.textContent = '暫停';
+        } else if (state.status === 'paused') {
+          el.statusBadge.textContent = '💤 暫停休息中';
+          el.statusBadge.className = 'inline-flex items-center gap-1 text-sm font-bold px-3 py-0.5 rounded-full bg-[#FFF099] border-2 border-[#5C4033] text-[#5C4033]';
+
+          el.mainActionBtn.classList.remove('btn-primary-pink');
+          el.mainActionBtn.classList.add('btn-primary-mint');
+          el.mainBtnIcon.textContent = '🌟';
+          el.mainBtnText.textContent = '這口吃完了！';
+
+          el.pauseBtn.disabled = false;
+          el.pauseBtnIcon.textContent = '▶️';
+          el.pauseBtnText.textContent = '繼續';
+        }
+      }
+
+      function renderHistory() {
+        const starCount = state.records.filter(r => r.onTime).length;
+        el.summaryStats.textContent = `共 ${state.records.length} 口 · ⭐ ${starCount} 顆星`;
+
+        if (state.records.length === 0) {
+          el.historyList.innerHTML = '';
+          el.historyList.appendChild(el.emptyHistoryState);
+          el.emptyHistoryState.classList.remove('hidden');
+          return;
+        }
+
+        el.emptyHistoryState.classList.add('hidden');
+        el.historyList.innerHTML = '';
+
+        state.records.forEach((rec) => {
+          const item = document.createElement('div');
+          item.className = `flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 border-[#5C4033] animate-pop ${
+            rec.onTime ? 'bg-[#F0FDF7]' : 'bg-[#FFF5EE]'
+          }`;
+
+          const left = document.createElement('div');
+          left.className = 'font-bold text-base text-[#5C4033]';
+          left.textContent = `第 ${rec.bite} 口 － 耗時 ${formatDurationLabel(rec.durationSec)}`;
+
+          const right = document.createElement('div');
+          if (rec.onTime) {
+            right.className = 'inline-flex items-center gap-1 text-sm font-extrabold px-3 py-0.5 rounded-full bg-[#FFE66D] border-2 border-[#5C4033] text-[#5C4033]';
+            right.innerHTML = '⭐ 好棒棒！準時完成';
+          } else {
+            right.className = 'inline-flex items-center gap-1 text-sm font-extrabold px-3 py-0.5 rounded-full bg-[#FFD6C9] border-2 border-[#5C4033] text-[#A8432A]';
+            right.textContent = `⏰ 超時 ${formatDurationLabel(rec.overtimeSec)}`;
+          }
+
+          item.appendChild(left);
+          item.appendChild(right);
+          el.historyList.appendChild(item);
+        });
+
+        // 自動捲動到最新的一口
+        el.historyList.scrollTop = el.historyList.scrollHeight;
+      }
+
+      // ================== 計時主迴圈 ==================
+      function tick(now) {
+        if (state.status !== 'running') return;
+
+        if (state.lastTickTime === null) {
+          state.lastTickTime = now;
+        }
+        const delta = now - state.lastTickTime;
+        state.lastTickTime = now;
+
+        // 1. 總計時間倒數
+        if (state.totalRemainingMs > 0) {
+          state.totalRemainingMs = Math.max(0, state.totalRemainingMs - delta);
+          if (state.totalRemainingMs === 0 && !state.totalZeroAlertPlayed) {
+            state.totalZeroAlertPlayed = true;
+            playSound('overtime');
+            showToast('⏰ 整頓飯的目標時間到囉！', '#FFE5EC');
+          }
+        }
+
+        // 2. 每口限時倒數 -> 歸零後轉為 3. 實際每口時間正向累計
+        if (state.biteRemainingMs > 0) {
+          const nextBiteMs = state.biteRemainingMs - delta;
+          if (nextBiteMs <= 0) {
+            const overflow = Math.abs(nextBiteMs);
+            state.biteRemainingMs = 0;
+            state.overtimeMs += overflow;
+            if (!state.overtimeAlertPlayed) {
+              state.overtimeAlertPlayed = true;
+              playSound('overtime');
+              if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
+            }
+          } else {
+            state.biteRemainingMs = nextBiteMs;
+          }
+        } else {
+          state.overtimeMs += delta;
+        }
+
+        renderBars();
+        if (state.status === 'running') {
+          renderControls();
+          state.rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function startLoop() {
+        cancelAnimationFrame(state.rafId);
+        state.lastTickTime = performance.now();
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      // ================== 操作事件處理 ==================
+      function handleMainAction() {
+        if (state.status === 'idle') {
+          // 開始吃第一口
+          state.status = 'running';
+          state.biteNumber = 1;
+          state.biteRemainingMs = state.biteSettingSec * 1000;
+          state.overtimeMs = 0;
+          state.overtimeAlertPlayed = false;
+          playSound('start');
+          requestWakeLock();
+          renderControls();
+          renderBars();
+          startLoop();
+          showToast('🍽️ 開動囉！第 1 口計時開始！', '#D8FCEF');
+          return;
+        }
+
+        // 結算這一口（running 或 paused 都可以結算）
+        const biteMaxMs = state.biteSettingSec * 1000;
+        const usedFromBiteLimitMs = biteMaxMs - state.biteRemainingMs;
+        const totalBiteMs = usedFromBiteLimitMs + state.overtimeMs;
+
+        const durationSec = Math.max(1, Math.round(totalBiteMs / 1000));
+        const overtimeSec = Math.round(state.overtimeMs / 1000);
+        const onTime = state.overtimeMs === 0;
+
+        state.records.push({
+          bite: state.biteNumber,
+          durationSec,
+          overtimeSec,
+          limitSec: state.biteSettingSec,
+          onTime,
+          timestamp: new Date().toLocaleTimeString('zh-TW', { hour12: false })
+        });
+
+        if (onTime) {
+          playSound('dingdong');
+          triggerCelebration(state.biteNumber, durationSec);
+          showToast(`🌟 第 ${state.biteNumber} 口好棒棒！準時完成 (${formatDurationLabel(durationSec)})`, '#FFF8CC');
+        } else {
+          playSound('finishSoft');
+          showToast(`👏 第 ${state.biteNumber} 口吃完了！共花 ${formatDurationLabel(durationSec)}`, '#FFEAD5');
+        }
+
+        // 無縫進入下一口
+        state.biteNumber += 1;
+        state.biteRemainingMs = state.biteSettingSec * 1000;
+        state.overtimeMs = 0;
+        state.overtimeAlertPlayed = false;
+
+        if (state.status === 'paused') {
+          state.status = 'running';
+          requestWakeLock();
+          startLoop();
+        }
+
+        renderHistory();
+        renderBars();
+        renderControls();
+      }
+
+      function handlePauseToggle() {
+        if (state.status === 'running') {
+          state.status = 'paused';
+          cancelAnimationFrame(state.rafId);
+          releaseWakeLock();
+          playSound('pop');
+          renderControls();
+        } else if (state.status === 'paused') {
+          state.status = 'running';
+          requestWakeLock();
+          playSound('pop');
+          renderControls();
+          startLoop();
+        }
+      }
+
+      function performReset() {
+        cancelAnimationFrame(state.rafId);
+        releaseWakeLock();
+        state.status = 'idle';
+        state.biteNumber = 0;
+        state.totalRemainingMs = state.totalSettingSec * 1000;
+        state.biteRemainingMs = state.biteSettingSec * 1000;
+        state.overtimeMs = 0;
+        state.overtimeAlertPlayed = false;
+        state.totalZeroAlertPlayed = false;
+        state.records = [];
+        el.summaryModal.classList.add('hidden');
+        el.summaryModal.classList.remove('flex');
+        renderBars();
+        renderControls();
+        renderHistory();
+        showToast('🎀 已重置完成，準備好下一餐囉！', '#FFE5EC');
+      }
+
+      function handleResetClick() {
+        playSound('pop');
+        if (state.status === 'idle' && state.records.length === 0) {
+          performReset();
+          return;
+        }
+        const totalBites = state.records.length;
+        const stars = state.records.filter(r => r.onTime).length;
+        const avgSec = totalBites > 0
+          ? Math.round(state.records.reduce((acc, r) => acc + r.durationSec, 0) / totalBites)
+          : 0;
+
+        el.modalSummaryText.innerHTML = totalBites > 0
+          ? `這次總共吃了 <b>${totalBites}</b> 口飯！<br>獲得了 <b>${stars}</b> 顆好棒棒星星 ⭐<br>平均每口花費 <b>${formatDurationLabel(avgSec)}</b>`
+          : '目前還沒有完成任何一口紀錄，確定要結束並重置計時器嗎？';
+
+        el.summaryModal.classList.remove('hidden');
+        el.summaryModal.classList.add('flex');
+      }
+
+      // ================== 設定區事件 ==================
+      function updateTotalSetting(minutes, syncInput = true) {
+        const parsed = parseInt(minutes, 10);
+        if (Number.isNaN(parsed)) return;
+        const min = Math.max(1, Math.min(180, parsed));
+        state.totalSettingSec = min * 60;
+        if (syncInput) el.totalMinutesInput.value = min;
+        el.totalGoalHint.textContent = `目標 ${min} 分`;
+
+        el.totalChips.forEach(btn => {
+          btn.classList.toggle('active', parseInt(btn.dataset.min, 10) === min);
+        });
+
+        if (state.status === 'idle') {
+          state.totalRemainingMs = state.totalSettingSec * 1000;
+          renderBars();
+        }
+      }
+
+      function updateBiteSetting(seconds, syncInput = true) {
+        const parsed = parseInt(seconds, 10);
+        if (Number.isNaN(parsed)) return;
+        const sec = Math.max(5, Math.min(600, parsed));
+        state.biteSettingSec = sec;
+        if (syncInput) el.biteSecondsInput.value = sec;
+        el.biteGoalHint.textContent = `目標 ${sec} 秒`;
+
+        el.biteChips.forEach(btn => {
+          btn.classList.toggle('active-mint', parseInt(btn.dataset.sec, 10) === sec);
+        });
+
+        if (state.status === 'idle') {
+          state.biteRemainingMs = state.biteSettingSec * 1000;
+          renderBars();
+        }
+      }
+
+      // ================== 匯出 Excel 紀錄檔 ==================
+      function exportRecordsToExcel() {
+        playSound('pop');
+        if (state.records.length === 0) {
+          showToast('📝 目前還沒有吃飯紀錄可以匯出喔～', '#FFE5EC');
+          return;
+        }
+
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        const timeStr = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+
+        const rows = state.records.map((r) => ({
+          '口數': `第 ${r.bite} 口`,
+          '耗時(秒)': r.durationSec,
+          '耗時(分秒)': formatDurationLabel(r.durationSec),
+          '每口限時(秒)': r.limitSec ?? state.biteSettingSec,
+          '狀態': r.onTime ? '⭐ 好棒棒！準時完成' : '⏰ 超時完成',
+          '超時(秒)': r.overtimeSec,
+          '完成時間': r.timestamp || ''
+        }));
+
+        const totalSec = state.records.reduce((sum, r) => sum + r.durationSec, 0);
+        const stars = state.records.filter(r => r.onTime).length;
+        const avgSec = Math.round(totalSec / state.records.length);
+
+        rows.push({
+          '口數': '【用餐總結】',
+          '耗時(秒)': totalSec,
+          '耗時(分秒)': `共 ${state.records.length} 口 / 平均 ${avgSec} 秒`,
+          '每口限時(秒)': '',
+          '狀態': `⭐ 共獲得 ${stars} 顆星`,
+          '超時(秒)': state.records.reduce((sum, r) => sum + r.overtimeSec, 0),
+          '完成時間': dateStr
+        });
+
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.json_to_sheet(rows);
+          ws['!cols'] = [
+            { wch: 12 },
+            { wch: 10 },
+            { wch: 22 },
+            { wch: 14 },
+            { wch: 20 },
+            { wch: 10 },
+            { wch: 12 }
+          ];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, '吃飯紀錄');
+          XLSX.writeFile(wb, `吃飯紀錄_${dateStr}_${timeStr}.xlsx`);
+          showToast('📊 已成功匯出 Excel 紀錄檔！', '#D8FCEF');
+        } else {
+          // 離線備援：UTF-8 BOM CSV（Excel 可直接開啟且中文不亂碼）
+          const headers = Object.keys(rows[0]);
+          const csvLines = [
+            headers.join(','),
+            ...rows.map(row => headers.map(h => `"${String(row[h]).replace(/"/g, '""')}"`).join(','))
+          ];
+          const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `吃飯紀錄_${dateStr}_${timeStr}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('📊 已匯出 CSV 紀錄檔（可用 Excel 開啟）！', '#D8FCEF');
+        }
+      }
+
+      // 綁定事件
+      el.mainActionBtn.addEventListener('click', handleMainAction);
+      el.pauseBtn.addEventListener('click', handlePauseToggle);
+      el.resetBtn.addEventListener('click', handleResetClick);
+      el.exportExcelBtn.addEventListener('click', exportRecordsToExcel);
+      el.modalExportExcelBtn.addEventListener('click', exportRecordsToExcel);
+
+      el.modalCancelBtn.addEventListener('click', () => {
+        playSound('pop');
+        el.summaryModal.classList.add('hidden');
+        el.summaryModal.classList.remove('flex');
+      });
+      el.modalConfirmResetBtn.addEventListener('click', () => {
+        playSound('pop');
+        performReset();
+      });
+
+      el.soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        el.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+        el.soundLabel.textContent = state.soundEnabled ? '音效開' : '靜音';
+        if (state.soundEnabled) playSound('pop');
+      });
+
+      el.totalChips.forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSound('pop');
+          updateTotalSetting(btn.dataset.min, true);
+        });
+      });
+      el.totalMinutesInput.addEventListener('input', (e) => updateTotalSetting(e.target.value, false));
+      el.totalMinutesInput.addEventListener('change', (e) => updateTotalSetting(e.target.value || 30, true));
+      el.totalMinusBtn.addEventListener('click', () => {
+        playSound('pop');
+        updateTotalSetting((parseInt(el.totalMinutesInput.value, 10) || 30) - 1, true);
+      });
+      el.totalPlusBtn.addEventListener('click', () => {
+        playSound('pop');
+        updateTotalSetting((parseInt(el.totalMinutesInput.value, 10) || 30) + 1, true);
+      });
+
+      el.biteChips.forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSound('pop');
+          updateBiteSetting(btn.dataset.sec, true);
+        });
+      });
+      el.biteSecondsInput.addEventListener('input', (e) => updateBiteSetting(e.target.value, false));
+      el.biteSecondsInput.addEventListener('change', (e) => updateBiteSetting(e.target.value || 60, true));
+      el.biteMinusBtn.addEventListener('click', () => {
+        playSound('pop');
+        updateBiteSetting((parseInt(el.biteSecondsInput.value, 10) || 60) - 5, true);
+      });
+      el.bitePlusBtn.addEventListener('click', () => {
+        playSound('pop');
+        updateBiteSetting((parseInt(el.biteSecondsInput.value, 10) || 60) + 5, true);
+      });
+
+      el.themePills.forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSound('pop');
+          document.body.className = btn.dataset.theme;
+          el.themePills.forEach(p => p.classList.toggle('active-theme', p === btn));
+        });
+      });
+
+      el.rewardCard.addEventListener('click', hideRewardOverlay);
+
+      // 初始化渲染
+      renderBars();
+      renderControls();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
