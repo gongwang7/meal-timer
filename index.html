@@ -906,84 +906,6 @@
         bgmTimer = null;
       }
 
-      // ================== 獎勵語音朗讀 (Web Speech API - 溫柔漂亮姐姐聲線) ==================
-      let preferredZhVoice = null;
-      function scoreZhVoice(v) {
-        const lang = (v.lang || '').toLowerCase();
-        const name = (v.name || '').toLowerCase();
-        if (!lang.startsWith('zh') && !lang.startsWith('cmn')) return -1;
-        // 排除明顯男聲名稱
-        if (/yunjhe|zhiwei|danny|kangkang|yunxi|yunyang|\bmale\b|\bman\b|zh-tw-x-tmb|zh-tw-x-tmd/i.test(name)) {
-          return 1;
-        }
-        let score = 10;
-        if (/zh[-_]tw|cmn.*tw/i.test(lang)) score += 50;
-        if (/natural|online|neural/i.test(name)) score += 30;
-        if (/hsiaochen|hsiaoyu|meijia|yating|female|woman|google|tma|tmc/i.test(name)) score += 25;
-        // 曉臻(HsiaoChen) / 美佳(Meijia) 聲線最貼近溫柔姐姐
-        if (/hsiaochen|meijia|yating/i.test(name)) score += 15;
-        return score;
-      }
-
-      function loadPreferredVoice() {
-        if (!('speechSynthesis' in window)) return;
-        const voices = window.speechSynthesis.getVoices() || [];
-        if (voices.length === 0) return;
-        let best = null;
-        let bestScore = -1;
-        for (const v of voices) {
-          const s = scoreZhVoice(v);
-          if (s > bestScore) {
-            bestScore = s;
-            best = v;
-          }
-        }
-        preferredZhVoice = best;
-      }
-      if ('speechSynthesis' in window) {
-        loadPreferredVoice();
-        window.speechSynthesis.addEventListener('voiceschanged', loadPreferredVoice);
-      }
-
-      function stopSpeech() {
-        if ('speechSynthesis' in window) {
-          try { window.speechSynthesis.cancel(); } catch (_) {}
-        }
-      }
-
-      function speakRewardText(text, onDone) {
-        if (!state.soundEnabled || !('speechSynthesis' in window)) {
-          if (onDone) onDone(false);
-          return false;
-        }
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.lang = 'zh-TW';
-          // 漂亮姐姐溫柔甜美語調：微放慢語速更顯親切、音調柔和上揚
-          utter.rate = 0.95;
-          utter.pitch = 1.24;
-          utter.volume = 1.0;
-          if (!preferredZhVoice) loadPreferredVoice();
-          if (preferredZhVoice) utter.voice = preferredZhVoice;
-
-          let finished = false;
-          const finishOnce = () => {
-            if (finished) return;
-            finished = true;
-            if (onDone) onDone(true);
-          };
-          utter.onend = finishOnce;
-          utter.onerror = finishOnce;
-
-          window.speechSynthesis.speak(utter);
-          return true;
-        } catch (_) {
-          if (onDone) onDone(false);
-          return false;
-        }
-      }
-
       // ================== 雙重螢幕常亮 (Wake Lock API + 可見式微動畫影片備援) ==================
       let awakeCanvas = null;
       let awakeCtx = null;
@@ -1879,17 +1801,8 @@
 
         launchConfettiCannon();
 
-        // 朗讀獎勵卡片上的文字，結束後自動接回下一口背景音樂
-        const speechText = `${char.title}，第 ${biteNum} 口只花了 ${formatDurationLabel(durationSec)}喔！`;
-        const spoke = speakRewardText(speechText, () => {
-          if (state.status === 'running' && state.soundEnabled) {
-            startBgm(150);
-          }
-        });
-
         clearTimeout(rewardTimer);
-        rewardTimer = setTimeout(hideRewardOverlay, spoke ? 2700 : 2100);
-        return spoke;
+        rewardTimer = setTimeout(hideRewardOverlay, 2100);
       }
 
       function setMascotPos(mascotEl, pct) {
@@ -2109,11 +2022,9 @@
           timestamp: new Date().toLocaleTimeString('zh-TW', { hour12: false })
         });
 
-        let spoke = false;
         if (onTime) {
-          stopBgm();
           playSound('dingdong');
-          spoke = triggerCelebration(state.biteNumber, durationSec);
+          triggerCelebration(state.biteNumber, durationSec);
           showToast(`🌟 第 ${state.biteNumber} 口好棒棒！準時完成 (${formatDurationLabel(durationSec)})`, '#FFF8CC');
         } else {
           playSound('finishSoft');
@@ -2132,7 +2043,7 @@
           startLoop();
         }
         bgmStep = 0;
-        startBgm(spoke ? 2900 : 360);
+        startBgm(360);
 
         renderHistory();
         renderBars();
@@ -2144,7 +2055,6 @@
           state.status = 'paused';
           cancelAnimationFrame(state.rafId);
           stopBgm();
-          stopSpeech();
           releaseWakeLock();
           playSound('pop');
           renderControls();
@@ -2161,7 +2071,6 @@
       function performReset() {
         cancelAnimationFrame(state.rafId);
         stopBgm();
-        stopSpeech();
         releaseWakeLock();
         state.status = 'idle';
         state.biteNumber = 0;
@@ -2348,7 +2257,6 @@
           if (state.status === 'running') startBgm(120);
         } else {
           stopBgm();
-          stopSpeech();
         }
       });
 
