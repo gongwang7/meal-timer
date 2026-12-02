@@ -854,6 +854,58 @@
         }
       }
 
+      // ================== 輕快背景節奏音樂（隨每口限時縮短而加快） ==================
+      const BGM_MELODY = [
+        523.25, 659.25, 783.99, 659.25,
+        880.00, 783.99, 659.25, 587.33,
+        523.25, 587.33, 659.25, 783.99,
+        880.00, 1046.50, 783.99, 659.25
+      ];
+      let bgmTimer = null;
+      let bgmStep = 0;
+
+      function getBgmIntervalMs() {
+        const biteMaxMs = Math.max(1000, state.biteSettingSec * 1000);
+        const ratio = Math.max(0, Math.min(1, state.biteRemainingMs / biteMaxMs));
+        if (ratio <= 0) return 150;
+        // 剛開始一口時 420ms/拍，隨剩餘時間縮短平滑加速至 135ms/拍
+        return Math.round(135 + Math.pow(ratio, 0.85) * 285);
+      }
+
+      function scheduleNextBgmNote() {
+        if (state.status !== 'running' || !state.soundEnabled) {
+          bgmTimer = null;
+          return;
+        }
+        const ctx = getAudioCtx();
+        const intervalMs = getBgmIntervalMs();
+        if (ctx) {
+          const freq = BGM_MELODY[bgmStep % BGM_MELODY.length];
+          const noteDur = Math.max(0.08, Math.min(0.22, (intervalMs / 1000) * 0.72));
+          const now = ctx.currentTime;
+          // 柔和木琴/音樂盒音色
+          playTone(freq, now, noteDur, 'triangle', 0.065);
+          // 最後 25% 時間加入一點清亮高音點綴增加緊湊感
+          const biteMaxMs = Math.max(1000, state.biteSettingSec * 1000);
+          if (state.biteRemainingMs > 0 && state.biteRemainingMs / biteMaxMs < 0.25 && bgmStep % 2 === 0) {
+            playTone(freq * 2, now, noteDur * 0.6, 'sine', 0.025);
+          }
+          bgmStep += 1;
+        }
+        bgmTimer = setTimeout(scheduleNextBgmNote, intervalMs);
+      }
+
+      function startBgm(initialDelayMs = 0) {
+        stopBgm();
+        if (state.status !== 'running' || !state.soundEnabled) return;
+        bgmTimer = setTimeout(scheduleNextBgmNote, initialDelayMs);
+      }
+
+      function stopBgm() {
+        clearTimeout(bgmTimer);
+        bgmTimer = null;
+      }
+
       // ================== 雙重螢幕常亮 (Wake Lock API + 可見式微動畫影片備援) ==================
       let awakeCanvas = null;
       let awakeCtx = null;
@@ -1501,12 +1553,124 @@
             <path d="M18 35L13 44H19L15 53" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M110 35L115 44H109L113 53" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>`
+        },
+        /* 17. Frozen Elsa 艾莎：鉑金側邊麻花辮、冰藍露肩禮服與薄紗披風、雪花結晶 */
+        {
+          name: '艾莎',
+          title: '艾莎變出冰雪魔法讚美你！',
+          shadow: '#38BDF8',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#E0F7FA"/>
+            <!-- 閃亮薄紗披風 -->
+            <path d="M36 86L22 108C40 112 88 112 106 108L92 86Z" fill="#BAE6FD" stroke="#5C4033" stroke-width="2.6" stroke-linejoin="round"/>
+            <!-- 冰藍露肩禮服 -->
+            <path d="M44 88C46 82 82 82 84 88L89 107C78 111 50 111 39 107Z" fill="#38BDF8" stroke="#5C4033" stroke-width="3.2"/>
+            <path d="M52 85C58 91 70 91 76 85" fill="#A5F3FC" stroke="#5C4033" stroke-width="2"/>
+            <!-- 鉑金大麻花辮（垂在右側） -->
+            <path d="M84 62C96 66 99 78 93 88C89 95 92 102 96 105" stroke="#5C4033" stroke-width="11" stroke-linecap="round"/>
+            <path d="M84 62C96 66 99 78 93 88C89 95 92 102 96 105" stroke="#FEF08A" stroke-width="6.5" stroke-linecap="round"/>
+            <!-- 鉑金蓬鬆盤髮 -->
+            <path d="M35 55C32 32 47 17 65 18C84 18 96 34 93 56C91 65 86 68 80 68H48C40 68 37 64 35 55Z" fill="#FEF08A" stroke="#5C4033" stroke-width="3.4"/>
+            <!-- 艾莎側分蓬鬆瀏海 -->
+            <path d="M40 48C43 29 58 22 75 27C85 30 90 38 90 48C78 36 58 37 40 48Z" fill="#FEF9C3" stroke="#5C4033" stroke-width="2.4" stroke-linejoin="round"/>
+            <!-- 臉蛋 -->
+            <ellipse cx="64" cy="61" rx="23" ry="22" fill="#FFF5EE" stroke="#5C4033" stroke-width="3"/>
+            <path d="M41 53C49 42 64 41 75 46C80 49 85 52 87 54" fill="#FEF9C3" stroke="#5C4033" stroke-width="2.4" stroke-linecap="round"/>
+            <!-- 冰藍大眼與小睫毛 -->
+            <ellipse cx="53" cy="61" rx="3.8" ry="4.6" fill="#0284C7"/>
+            <circle cx="54" cy="59.5" r="1.4" fill="#FFFFFF"/>
+            <ellipse cx="75" cy="61" rx="3.8" ry="4.6" fill="#0284C7"/>
+            <circle cx="76" cy="59.5" r="1.4" fill="#FFFFFF"/>
+            <path d="M48 56L45 53M80 56L83 53" stroke="#5C4033" stroke-width="2" stroke-linecap="round"/>
+            <ellipse cx="47" cy="68" rx="4.2" ry="2.4" fill="#FFB3C6"/>
+            <ellipse cx="81" cy="68" rx="4.2" ry="2.4" fill="#FFB3C6"/>
+            <path d="M59 71C62 74.5 66 74.5 69 71" stroke="#DB2777" stroke-width="2.4" stroke-linecap="round"/>
+            <!-- 旁邊飄浮雪花 ❄️ -->
+            <g stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round">
+              <path d="M22 30V42M16 36H28M18 32L26 40M26 32L18 40"/>
+              <path d="M106 32V42M101 37H111M102.5 33.5L109.5 40.5M109.5 33.5L102.5 40.5"/>
+            </g>
+          </svg>`
+        },
+        /* 18. Frozen Anna 安娜：紅棕雙麻花辮（帶經典白挑染！）、雀斑、黑背心＋紫紅披風 */
+        {
+          name: '安娜',
+          title: '安娜開心跳起來為你鼓掌！',
+          shadow: '#EC4899',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#FCE7F3"/>
+            <!-- 紫紅披風 + 黑底花紋背心 -->
+            <path d="M36 88L28 106C42 111 86 111 100 106L92 88Z" fill="#DB2777" stroke="#5C4033" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M47 86H81L84 106C76 109 52 109 44 106Z" fill="#1F2937" stroke="#5C4033" stroke-width="2.8"/>
+            <circle cx="64" cy="96" r="3" fill="#FDE047"/>
+            <circle cx="56" cy="98" r="2.2" fill="#F472B6"/>
+            <circle cx="72" cy="98" r="2.2" fill="#F472B6"/>
+            <!-- 紅棕雙麻花辮 -->
+            <path d="M40 68C36 78 36 90 38 98" stroke="#5C4033" stroke-width="10" stroke-linecap="round"/>
+            <path d="M40 68C36 78 36 90 38 98" stroke="#C26A3D" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M88 68C92 78 92 90 90 98" stroke="#5C4033" stroke-width="10" stroke-linecap="round"/>
+            <path d="M88 68C92 78 92 90 90 98" stroke="#C26A3D" stroke-width="5.5" stroke-linecap="round"/>
+            <!-- 紅棕色頭髮頂部 -->
+            <path d="M37 58C35 34 48 21 64 21C80 21 93 34 91 58Z" fill="#C26A3D" stroke="#5C4033" stroke-width="3.4"/>
+            <!-- 臉蛋 -->
+            <ellipse cx="64" cy="61" rx="23" ry="22" fill="#FFF5EE" stroke="#5C4033" stroke-width="3"/>
+            <!-- 中分瀏海 + 安娜經典一撮白髮挑染 -->
+            <path d="M41 53C46 39 58 37 64 46C70 37 82 39 87 53C78 44 70 46 64 51C58 46 50 44 41 53Z" fill="#C26A3D" stroke="#5C4033" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M68 41C73 40 78 43 81 49" stroke="#FEF9C3" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- 碧綠大眼與可愛雀斑 -->
+            <ellipse cx="53" cy="61" rx="3.8" ry="4.5" fill="#0D9488"/>
+            <circle cx="54" cy="59.5" r="1.4" fill="#FFFFFF"/>
+            <ellipse cx="75" cy="61" rx="3.8" ry="4.5" fill="#0D9488"/>
+            <circle cx="76" cy="59.5" r="1.4" fill="#FFFFFF"/>
+            <circle cx="46" cy="67" r="1.1" fill="#D97706"/>
+            <circle cx="49" cy="69" r="1.1" fill="#D97706"/>
+            <circle cx="79" cy="69" r="1.1" fill="#D97706"/>
+            <circle cx="82" cy="67" r="1.1" fill="#D97706"/>
+            <ellipse cx="47" cy="68" rx="4" ry="2.2" fill="#FFB3C6" opacity="0.65"/>
+            <ellipse cx="81" cy="68" rx="4" ry="2.2" fill="#FFB3C6" opacity="0.65"/>
+            <path d="M58 71C61 75 67 75 70 71" stroke="#5C4033" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`
+        },
+        /* 19. Frozen Olaf 雪寶：三層雪白圓滾滾身體、樹枝頭髮與手臂、胡蘿蔔橘鼻、單顆大門牙燦笑 */
+        {
+          name: '雪寶',
+          title: '雪寶給你一個大大的溫暖擁抱！',
+          shadow: '#60A5FA',
+          svg: `<svg width="168" height="154" viewBox="0 0 128 118" fill="none">
+            <circle cx="64" cy="59" r="54" fill="#EFF6FF"/>
+            <!-- 樹枝小手揮舞 -->
+            <path d="M40 77L21 63M26 67L22 57M26 67L16 68" stroke="#78350F" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M88 77L107 63M102 67L106 57M102 67L112 68" stroke="#78350F" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- 下層大雪球 + 煤炭鈕扣 -->
+            <ellipse cx="64" cy="96" rx="22" ry="15" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.2"/>
+            <circle cx="64" cy="93" r="3.4" fill="#3B271E"/>
+            <circle cx="64" cy="102" r="3.4" fill="#3B271E"/>
+            <!-- 中層雪球 + 煤炭鈕扣 -->
+            <ellipse cx="64" cy="76" rx="16" ry="12" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.2"/>
+            <circle cx="64" cy="76" r="3.2" fill="#3B271E"/>
+            <!-- 頭頂 3 根樹枝頭髮 -->
+            <path d="M60 22L55 11M64 21V9M68 22L73 11" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>
+            <!-- 雪寶長橢圓胖臉 -->
+            <path d="M42 48C42 29 51 21 64 21C77 21 86 29 86 48C86 62 76 68 64 68C52 68 42 62 42 48Z" fill="#FFFFFF" stroke="#5C4033" stroke-width="3.4"/>
+            <!-- 濃眉毛 + 圓眼 -->
+            <path d="M51 32C53 30 57 30 58 32" stroke="#78350F" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M70 32C71 30 75 30 77 32" stroke="#78350F" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="55" cy="40" rx="4.2" ry="5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2"/>
+            <ellipse cx="73" cy="40" rx="4.2" ry="5" fill="#FFFFFF" stroke="#5C4033" stroke-width="2"/>
+            <circle cx="56" cy="40" r="2.2" fill="#3B271E"/>
+            <circle cx="72" cy="40" r="2.2" fill="#3B271E"/>
+            <!-- 亮橘色胡蘿蔔鼻子 -->
+            <path d="M63 45L81 49L63 52Z" fill="#FB923C" stroke="#5C4033" stroke-width="2" stroke-linejoin="round"/>
+            <!-- 開心大張嘴 + 雪寶招牌單顆大門牙 -->
+            <path d="M50 53C53 64 75 64 78 53C70 55 58 55 50 53Z" fill="#3B271E" stroke="#5C4033" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="60" y="54" width="8" height="4.5" rx="1" fill="#FFFFFF"/>
+          </svg>`
         }
       ];
 
       let rewardTimer = null;
       let confettiRaf = null;
-      let rewardIdx = 0;
+      let lastRewardIdx = -1;
 
       function hideRewardOverlay() {
         clearTimeout(rewardTimer);
@@ -1616,8 +1780,12 @@
       }
 
       function triggerCelebration(biteNum, durationSec) {
-        const char = SANRIO_REWARDS[rewardIdx % SANRIO_REWARDS.length];
-        rewardIdx += 1;
+        let idx = Math.floor(Math.random() * SANRIO_REWARDS.length);
+        if (SANRIO_REWARDS.length > 1 && idx === lastRewardIdx) {
+          idx = (idx + 1 + Math.floor(Math.random() * (SANRIO_REWARDS.length - 1))) % SANRIO_REWARDS.length;
+        }
+        lastRewardIdx = idx;
+        const char = SANRIO_REWARDS[idx];
 
         el.rewardMascotWrap.innerHTML = char.svg;
         el.rewardTitle.textContent = char.title;
@@ -1829,6 +1997,8 @@
           renderControls();
           renderBars();
           startLoop();
+          bgmStep = 0;
+          startBgm(320);
           showToast('🍽️ 開動囉！第 1 口計時開始！', '#D8FCEF');
           return;
         }
@@ -1871,6 +2041,8 @@
           requestWakeLock();
           startLoop();
         }
+        bgmStep = 0;
+        startBgm(360);
 
         renderHistory();
         renderBars();
@@ -1881,6 +2053,7 @@
         if (state.status === 'running') {
           state.status = 'paused';
           cancelAnimationFrame(state.rafId);
+          stopBgm();
           releaseWakeLock();
           playSound('pop');
           renderControls();
@@ -1890,11 +2063,13 @@
           playSound('pop');
           renderControls();
           startLoop();
+          startBgm(150);
         }
       }
 
       function performReset() {
         cancelAnimationFrame(state.rafId);
+        stopBgm();
         releaseWakeLock();
         state.status = 'idle';
         state.biteNumber = 0;
@@ -2076,7 +2251,12 @@
         state.soundEnabled = !state.soundEnabled;
         el.soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
         el.soundLabel.textContent = state.soundEnabled ? '音效開' : '靜音';
-        if (state.soundEnabled) playSound('pop');
+        if (state.soundEnabled) {
+          playSound('pop');
+          if (state.status === 'running') startBgm(120);
+        } else {
+          stopBgm();
+        }
       });
 
       el.totalChips.forEach(btn => {
