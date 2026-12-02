@@ -906,17 +906,39 @@
         bgmTimer = null;
       }
 
-      // ================== 獎勵語音朗讀 (Web Speech API) ==================
+      // ================== 獎勵語音朗讀 (Web Speech API - 溫柔漂亮姐姐聲線) ==================
       let preferredZhVoice = null;
+      function scoreZhVoice(v) {
+        const lang = (v.lang || '').toLowerCase();
+        const name = (v.name || '').toLowerCase();
+        if (!lang.startsWith('zh') && !lang.startsWith('cmn')) return -1;
+        // 排除明顯男聲名稱
+        if (/yunjhe|zhiwei|danny|kangkang|yunxi|yunyang|\bmale\b|\bman\b|zh-tw-x-tmb|zh-tw-x-tmd/i.test(name)) {
+          return 1;
+        }
+        let score = 10;
+        if (/zh[-_]tw|cmn.*tw/i.test(lang)) score += 50;
+        if (/natural|online|neural/i.test(name)) score += 30;
+        if (/hsiaochen|hsiaoyu|meijia|yating|female|woman|google|tma|tmc/i.test(name)) score += 25;
+        // 曉臻(HsiaoChen) / 美佳(Meijia) 聲線最貼近溫柔姐姐
+        if (/hsiaochen|meijia|yating/i.test(name)) score += 15;
+        return score;
+      }
+
       function loadPreferredVoice() {
         if (!('speechSynthesis' in window)) return;
         const voices = window.speechSynthesis.getVoices() || [];
         if (voices.length === 0) return;
-        preferredZhVoice =
-          voices.find(v => /zh[-_]TW/i.test(v.lang) && /female|hsiao|yating|mei|google/i.test(v.name)) ||
-          voices.find(v => /zh[-_]TW/i.test(v.lang)) ||
-          voices.find(v => /^zh/i.test(v.lang)) ||
-          null;
+        let best = null;
+        let bestScore = -1;
+        for (const v of voices) {
+          const s = scoreZhVoice(v);
+          if (s > bestScore) {
+            bestScore = s;
+            best = v;
+          }
+        }
+        preferredZhVoice = best;
       }
       if ('speechSynthesis' in window) {
         loadPreferredVoice();
@@ -938,8 +960,9 @@
           window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = 'zh-TW';
-          utter.rate = 1.05;
-          utter.pitch = 1.15;
+          // 漂亮姐姐溫柔甜美語調：微放慢語速更顯親切、音調柔和上揚
+          utter.rate = 0.95;
+          utter.pitch = 1.24;
           utter.volume = 1.0;
           if (!preferredZhVoice) loadPreferredVoice();
           if (preferredZhVoice) utter.voice = preferredZhVoice;
@@ -1857,7 +1880,7 @@
         launchConfettiCannon();
 
         // 朗讀獎勵卡片上的文字，結束後自動接回下一口背景音樂
-        const speechText = `${char.title} 第 ${biteNum} 口只花了 ${formatDurationLabel(durationSec)}！`;
+        const speechText = `${char.title}，第 ${biteNum} 口只花了 ${formatDurationLabel(durationSec)}喔！`;
         const spoke = speakRewardText(speechText, () => {
           if (state.status === 'running' && state.soundEnabled) {
             startBgm(150);
