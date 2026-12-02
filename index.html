@@ -906,6 +906,61 @@
         bgmTimer = null;
       }
 
+      // ================== 獎勵語音朗讀 (Web Speech API) ==================
+      let preferredZhVoice = null;
+      function loadPreferredVoice() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (voices.length === 0) return;
+        preferredZhVoice =
+          voices.find(v => /zh[-_]TW/i.test(v.lang) && /female|hsiao|yating|mei|google/i.test(v.name)) ||
+          voices.find(v => /zh[-_]TW/i.test(v.lang)) ||
+          voices.find(v => /^zh/i.test(v.lang)) ||
+          null;
+      }
+      if ('speechSynthesis' in window) {
+        loadPreferredVoice();
+        window.speechSynthesis.addEventListener('voiceschanged', loadPreferredVoice);
+      }
+
+      function stopSpeech() {
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }
+
+      function speakRewardText(text, onDone) {
+        if (!state.soundEnabled || !('speechSynthesis' in window)) {
+          if (onDone) onDone(false);
+          return false;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-TW';
+          utter.rate = 1.05;
+          utter.pitch = 1.15;
+          utter.volume = 1.0;
+          if (!preferredZhVoice) loadPreferredVoice();
+          if (preferredZhVoice) utter.voice = preferredZhVoice;
+
+          let finished = false;
+          const finishOnce = () => {
+            if (finished) return;
+            finished = true;
+            if (onDone) onDone(true);
+          };
+          utter.onend = finishOnce;
+          utter.onerror = finishOnce;
+
+          window.speechSynthesis.speak(utter);
+          return true;
+        } catch (_) {
+          if (onDone) onDone(false);
+          return false;
+        }
+      }
+
       // ================== 雙重螢幕常亮 (Wake Lock API + 可見式微動畫影片備援) ==================
       let awakeCanvas = null;
       let awakeCtx = null;
@@ -1786,10 +1841,11 @@
         }
         lastRewardIdx = idx;
         const char = SANRIO_REWARDS[idx];
+        const subtitleText = `⭐ 第 ${biteNum} 口只花了 ${formatDurationLabel(durationSec)}！`;
 
         el.rewardMascotWrap.innerHTML = char.svg;
         el.rewardTitle.textContent = char.title;
-        el.rewardSubtitle.textContent = `⭐ 第 ${biteNum} 口只花了 ${formatDurationLabel(durationSec)}！`;
+        el.rewardSubtitle.textContent = subtitleText;
         el.rewardCard.style.boxShadow = `0 10px 0 ${char.shadow}, 0 18px 36px rgba(92,64,51,0.22)`;
 
         el.rewardOverlay.classList.remove('hidden');
@@ -1800,8 +1856,17 @@
 
         launchConfettiCannon();
 
+        // 朗讀獎勵卡片上的文字，結束後自動接回下一口背景音樂
+        const speechText = `${char.title} 第 ${biteNum} 口只花了 ${formatDurationLabel(durationSec)}！`;
+        const spoke = speakRewardText(speechText, () => {
+          if (state.status === 'running' && state.soundEnabled) {
+            startBgm(150);
+          }
+        });
+
         clearTimeout(rewardTimer);
-        rewardTimer = setTimeout(hideRewardOverlay, 2100);
+        rewardTimer = setTimeout(hideRewardOverlay, spoke ? 2700 : 2100);
+        return spoke;
       }
 
       function setMascotPos(mascotEl, pct) {
@@ -2021,9 +2086,11 @@
           timestamp: new Date().toLocaleTimeString('zh-TW', { hour12: false })
         });
 
+        let spoke = false;
         if (onTime) {
+          stopBgm();
           playSound('dingdong');
-          triggerCelebration(state.biteNumber, durationSec);
+          spoke = triggerCelebration(state.biteNumber, durationSec);
           showToast(`🌟 第 ${state.biteNumber} 口好棒棒！準時完成 (${formatDurationLabel(durationSec)})`, '#FFF8CC');
         } else {
           playSound('finishSoft');
@@ -2042,7 +2109,7 @@
           startLoop();
         }
         bgmStep = 0;
-        startBgm(360);
+        startBgm(spoke ? 2900 : 360);
 
         renderHistory();
         renderBars();
@@ -2054,6 +2121,7 @@
           state.status = 'paused';
           cancelAnimationFrame(state.rafId);
           stopBgm();
+          stopSpeech();
           releaseWakeLock();
           playSound('pop');
           renderControls();
@@ -2070,6 +2138,7 @@
       function performReset() {
         cancelAnimationFrame(state.rafId);
         stopBgm();
+        stopSpeech();
         releaseWakeLock();
         state.status = 'idle';
         state.biteNumber = 0;
@@ -2256,6 +2325,7 @@
           if (state.status === 'running') startBgm(120);
         } else {
           stopBgm();
+          stopSpeech();
         }
       });
 
