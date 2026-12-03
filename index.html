@@ -906,6 +906,67 @@
         bgmTimer = null;
       }
 
+      // ================== 預錄 AI 自然女聲獎勵語音 (voices/*.mp3) ==================
+      const VOICE_MAP = {
+        '凱蒂貓': 'kitty',
+        '美樂蒂': 'melody',
+        '酷洛米': 'kuromi',
+        '大耳狗': 'cinnamoroll',
+        '布丁狗': 'purin',
+        '帕恰狗': 'pochacco',
+        '雙星仙子拉拉': 'lala',
+        '雙星仙子奇奇': 'kiki',
+        '蛋黃哥': 'gudetama',
+        '大眼蛙': 'keroppi',
+        '酷企鵝': 'badtzmaru',
+        '人魚漢頓': 'hangyodon',
+        '山姆企鵝': 'tuxedosam',
+        '許願兔': 'wishmemell',
+        '小麥粉精靈': 'cogimyun',
+        '衝吧烈子': 'aggretsuko',
+        '艾莎': 'elsa',
+        '安娜': 'anna',
+        '雪寶': 'olaf'
+      };
+      const rewardAudio = new Audio();
+      rewardAudio.preload = 'auto';
+
+      function stopRewardVoice() {
+        try {
+          rewardAudio.onended = null;
+          rewardAudio.onerror = null;
+          rewardAudio.pause();
+          rewardAudio.currentTime = 0;
+        } catch (_) {}
+      }
+
+      function playRewardVoice(voiceId, onDone) {
+        if (!state.soundEnabled || !voiceId) {
+          if (onDone) onDone(false);
+          return false;
+        }
+        try {
+          stopRewardVoice();
+          let finished = false;
+          const finishOnce = (ok) => {
+            if (finished) return;
+            finished = true;
+            if (onDone) onDone(ok);
+          };
+          rewardAudio.onended = () => finishOnce(true);
+          rewardAudio.onerror = () => finishOnce(false);
+          rewardAudio.src = `./voices/${voiceId}.mp3`;
+          const p = rewardAudio.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => finishOnce(false));
+          }
+          return true;
+        } catch (_) {
+          if (onDone) onDone(false);
+          return false;
+        }
+      }
+
       // ================== 雙重螢幕常亮 (Wake Lock API + 可見式微動畫影片備援) ==================
       let awakeCanvas = null;
       let awakeCtx = null;
@@ -1801,8 +1862,16 @@
 
         launchConfettiCannon();
 
+        const voiceId = VOICE_MAP[char.name];
+        const voiceStarted = playRewardVoice(voiceId, () => {
+          if (state.status === 'running' && state.soundEnabled) {
+            startBgm(150);
+          }
+        });
+
         clearTimeout(rewardTimer);
-        rewardTimer = setTimeout(hideRewardOverlay, 2100);
+        rewardTimer = setTimeout(hideRewardOverlay, voiceStarted ? 3000 : 2100);
+        return voiceStarted;
       }
 
       function setMascotPos(mascotEl, pct) {
@@ -2022,9 +2091,11 @@
           timestamp: new Date().toLocaleTimeString('zh-TW', { hour12: false })
         });
 
+        let voiceStarted = false;
         if (onTime) {
+          stopBgm();
           playSound('dingdong');
-          triggerCelebration(state.biteNumber, durationSec);
+          voiceStarted = triggerCelebration(state.biteNumber, durationSec);
           showToast(`🌟 第 ${state.biteNumber} 口好棒棒！準時完成 (${formatDurationLabel(durationSec)})`, '#FFF8CC');
         } else {
           playSound('finishSoft');
@@ -2043,7 +2114,7 @@
           startLoop();
         }
         bgmStep = 0;
-        startBgm(360);
+        startBgm(voiceStarted ? 3400 : 360);
 
         renderHistory();
         renderBars();
@@ -2055,6 +2126,7 @@
           state.status = 'paused';
           cancelAnimationFrame(state.rafId);
           stopBgm();
+          stopRewardVoice();
           releaseWakeLock();
           playSound('pop');
           renderControls();
@@ -2071,6 +2143,7 @@
       function performReset() {
         cancelAnimationFrame(state.rafId);
         stopBgm();
+        stopRewardVoice();
         releaseWakeLock();
         state.status = 'idle';
         state.biteNumber = 0;
@@ -2257,6 +2330,7 @@
           if (state.status === 'running') startBgm(120);
         } else {
           stopBgm();
+          stopRewardVoice();
         }
       });
 
